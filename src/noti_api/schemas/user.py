@@ -1,0 +1,33 @@
+from uuid6 import UUID
+from pydantic import BaseModel, ConfigDict, Field, EmailStr
+
+
+class UserBase(BaseModel):
+    username: str = Field(min_length=4,max_length=50)
+    first_name: str = Field(min_length=1,max_length=50)
+    last_name: str = Field(min_length=1,max_length=50)
+    email: str = Field(min_length=5,max_length=50)
+    phone_number: str = Field(min_length=5,max_length=30)
+    is_active: bool = Field(default=False)
+
+
+class UserCreate(UserBase):
+      password: str = Field(min_length=8)
+
+
+class UserPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+
+
+class UserPrivate(UserPublic):
+    email: EmailStr
+
+
+
+
+class UserResponse(UserBase):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
