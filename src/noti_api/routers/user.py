@@ -40,7 +40,7 @@ async def update_user(
     user_update: UserUpdate,
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
-    """Update a user's details."""
+    """Update a user's details (username, first_name, last_name, phone_number)."""
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalars().first()
     if not user:
@@ -48,6 +48,7 @@ async def update_user(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
         )
+
     if (
         user_update.username is not None
         and user_update.username.lower() != user.username.lower()
@@ -63,31 +64,33 @@ async def update_user(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Username already exists",
             )
+
     if (
-        user_update.email is not None
-        and user_update.email.lower() != user.email.lower()
+        user_update.phone_number is not None
+        and user_update.phone_number != user.phone_number
     ):
         result = await db.execute(
-            select(User).where(
-                func.lower(User.email) == user_update.email.lower(),
-            ),
+            select(User).where(User.phone_number == user_update.phone_number),
         )
-        existing_email = result.scalars().first()
-        if existing_email:
+        existing_phone = result.scalars().first()
+        if existing_phone:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email already registered",
+                detail="Phone number already registered",
             )
 
     if user_update.username is not None:
         user.username = user_update.username
-    if user_update.email is not None:
-        user.email = user_update.email.lower()
+    if user_update.first_name is not None:
+        user.first_name = user_update.first_name
+    if user_update.last_name is not None:
+        user.last_name = user_update.last_name
+    if user_update.phone_number is not None:
+        user.phone_number = user_update.phone_number
 
     await db.commit()
     await db.refresh(user)
     return user
-
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(
