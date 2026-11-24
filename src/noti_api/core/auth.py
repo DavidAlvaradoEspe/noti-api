@@ -8,9 +8,12 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from pydantic import ValidationError
+
 from config import settings
 from noti_api.database.base import get_db
 from noti_api.models.user import User
+from noti_api.schemas.auth import TokenPayload
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/token")
 
@@ -42,10 +45,11 @@ def verify_access_token(token: str) -> str | None:
             algorithms=[settings.algorithm],
             options={"require": ["exp", "sub"]},
         )
-    except jwt.InvalidTokenError:
+        token_data = TokenPayload.model_validate(payload)
+    except (jwt.InvalidTokenError, ValidationError):
         return None
     else:
-        return payload.get("sub")
+        return token_data.sub
 
 
 async def get_current_user(
