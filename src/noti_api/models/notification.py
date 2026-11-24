@@ -10,6 +10,7 @@ from noti_api.database.base import Base
 
 if TYPE_CHECKING:
     from noti_api.models.user import User
+    from noti_api.models.notification_delivery import NotificationDelivery
 
 
 class ChannelType(str, Enum):
@@ -32,7 +33,10 @@ class Notification(Base):
         index=True,
     )
     created_by: Mapped["User"] = relationship(back_populates="notifications")
-
+    deliveries: Mapped[list["NotificationDelivery"]] = relationship(
+        back_populates="notification",
+        cascade="all, delete-orphan",
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
