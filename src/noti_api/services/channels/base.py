@@ -1,6 +1,10 @@
 from abc import ABC, abstractmethod
 
 
+class ChannelDeliveryError(Exception):
+    pass
+
+
 class Channel(ABC):
 
     @abstractmethod
