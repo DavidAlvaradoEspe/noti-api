@@ -1,15 +1,15 @@
-import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
+from typing import TYPE_CHECKING
+import uuid
 
-from sqlalchemy import Uuid, String, DateTime, ForeignKey, func
+from sqlalchemy import DateTime, ForeignKey, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from noti_api.database.base import Base
-from typing import TYPE_CHECKING
+
 if TYPE_CHECKING:
     from noti_api.models.user import User
-
 
 
 class ChannelType(str, Enum):
@@ -22,35 +22,49 @@ class Notification(Base):
     __tablename__ = "notification"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid7)
-    title: Mapped[str] = mapped_column(String(100))
-    content: Mapped[str] = mapped_column(String(500))
+    title: Mapped[str] = mapped_column(String(100), nullable=False)
+    content: Mapped[str] = mapped_column(String(500), nullable=False)
+    channel: Mapped[ChannelType] = mapped_column(nullable=False)
+
     created_by_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("user.id"),
         nullable=False,
-        index=True
+        index=True,
     )
     created_by: Mapped["User"] = relationship(back_populates="notifications")
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
-        nullable=False
+        nullable=False,
     )
 
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
         onupdate=func.now(),
-        nullable=False
+        nullable=False,
     )
 
     deleted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
-        default=None
+        default=None,
     )
 
-    channel: Mapped[ChannelType] = mapped_column(nullable=False)
+    def soft_delete(self) -> None:
+        """Mark the notification as logically deleted."""
+        if self.is_deleted:
+            raise ValueError("Notification is already deleted")
+        self.deleted_at = datetime.now(UTC)
 
+    def restore(self) -> None:
+        """Restore a previously deleted notification."""
+        if not self.is_deleted:
+            raise ValueError("Notification is not deleted")
+        self.deleted_at = None
 
-
+    @property
+    def is_deleted(self) -> bool:
+        """Check whether the notification has been soft-deleted."""
+        return self.deleted_at is not None
