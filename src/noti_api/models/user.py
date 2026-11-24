@@ -1,10 +1,13 @@
 import uuid
 
 from sqlalchemy import Boolean, String, Uuid
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from noti_api.core.security import hash_password, verify_password
 from noti_api.database.base import Base
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from noti_api.models.notification import Notification
 
 
 class User(Base):
@@ -18,6 +21,10 @@ class User(Base):
     _password_hash: Mapped[str] = mapped_column("password_hash",String(255))
     phone_number: Mapped[str] = mapped_column(String(255), unique=True)
     is_active: Mapped[bool] = mapped_column(Boolean)
+    notifications: Mapped[list["Notification"]] = relationship(
+        back_populates="created_by",
+        cascade="all, delete-orphan"
+    )
 
     def set_password(self, plain_password: str) -> None:
         self._password_hash = hash_password(plain_password)
