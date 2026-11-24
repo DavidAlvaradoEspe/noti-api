@@ -103,7 +103,7 @@ async def update_notification(
         notification.content = data.content
 
     await db.commit()
-    await db.refresh(notification, ["created_by", "deliveries"])
+    await db.refresh(notification, ["created_by", "deliveries","updated_at"])
     return notification
 
 
