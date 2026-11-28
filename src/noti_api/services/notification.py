@@ -1,20 +1,24 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from noti_api.models.notification import Notification
-from noti_api.models.notification_delivery import DeliveryStatus, NotificationDelivery
 from noti_api.models.user import User
+from noti_api.models.notification_delivery import DeliveryStatus, NotificationDelivery
 from noti_api.schemas.notification import NotificationCreate
 from noti_api.services.channels.factory import ChannelFactory
+from uuid import UUID
+from noti_api.application.results import NotificationResult
 import logging
 from noti_api.services.channels.base import ChannelDeliveryError
+from noti_api.application.repositories import NotificationRepository
 
 logger = logging.getLogger(__name__)
 
 class NotificationService:
     """Service responsible for orchestrating notification creation and delivery."""
 
-    def __init__(self, db: AsyncSession):
+    def __init__(self, db: AsyncSession, repository: NotificationRepository,):
         self.db = db
+        self.repository = repository
 
     async def create_and_send(
         self, data: NotificationCreate, user: User
@@ -74,3 +78,32 @@ class NotificationService:
         await self.db.refresh(notification, ["created_by", "deliveries"])
 
         return notification
+
+    async def delete_notification(self, notification_id: UUID, user_id: UUID) -> bool:
+        return await self.repository.soft_delete(notification_id, user_id)
+
+    async def update_notification(
+            self,
+            notification_id: UUID,
+            user_id: UUID,
+            title: str | None,
+            content: str | None,
+    ) -> NotificationResult | None:
+        return await self.repository.update_notification(
+            notification_id=notification_id,
+            user_id=user_id,
+            title=title,
+            content=content,
+        )
+
+    async def list_notifications(
+            self,
+            user_id: UUID,
+            limit: int,
+            offset: int,
+    ) -> tuple[int, list[NotificationResult]]:
+        return await self.repository.list_notifications(
+            user_id=user_id,
+            limit=limit,
+            offset=offset,
+        )
