@@ -2,6 +2,8 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+from noti_api.application.inputs import CreateNotificationInput
 from noti_api.core.auth import CurrentUser
 from noti_api.schemas.common import PaginatedResponse
 from noti_api.schemas.notification import (
@@ -49,7 +51,13 @@ async def create_notification(
         NotificationService, Depends(get_notification_service)
     ],
 ):
-    return await service.create_and_send(data, user_id=current_user.id)
+    input_data = CreateNotificationInput(
+        title=data.title,
+        content=data.content,
+        channel=data.channel,
+        destinations=list(data.destinations),
+    )
+    return await service.create_and_send(input_data, user_id=current_user.id)
 
 
 @router.patch("/{notification_id}", response_model=NotificationResponse)

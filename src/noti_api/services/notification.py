@@ -2,7 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from noti_api.models.notification import Notification
 from noti_api.models.notification_delivery import DeliveryStatus, NotificationDelivery
-from noti_api.schemas.notification import NotificationCreate
+from noti_api.application.inputs import CreateNotificationInput
 from noti_api.services.channels.factory import ChannelFactory
 from uuid import UUID
 from noti_api.application.results import NotificationResult
@@ -20,7 +20,7 @@ class NotificationService:
         self.repository = repository
 
     async def create_and_send(
-        self, data: NotificationCreate, user_id: UUID
+        self, data: CreateNotificationInput, user_id: UUID
     ) -> Notification:
         """Creates a notification with delivery targets, triggers channel sending,
 
