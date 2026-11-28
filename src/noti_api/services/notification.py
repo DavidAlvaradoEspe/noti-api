@@ -3,11 +3,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from noti_api.models.notification import Notification
 from noti_api.models.notification_delivery import DeliveryStatus, NotificationDelivery
 from noti_api.application.inputs import CreateNotificationInput
-from noti_api.services.channels.factory import ChannelFactory
+from noti_api.infrastructure.channels.factory import ChannelFactory
 from uuid import UUID
 from noti_api.application.results import NotificationResult
 import logging
-from noti_api.services.channels.base import ChannelDeliveryError
+from noti_api.application.channels import ChannelDeliveryError
 from noti_api.application.repositories import NotificationRepository
 
 logger = logging.getLogger(__name__)
