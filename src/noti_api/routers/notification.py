@@ -49,7 +49,7 @@ async def create_notification(
         NotificationService, Depends(get_notification_service)
     ],
 ):
-    return await service.create_and_send(data, user=current_user)
+    return await service.create_and_send(data, user_id=current_user.id)
 
 
 @router.patch("/{notification_id}", response_model=NotificationResponse)
