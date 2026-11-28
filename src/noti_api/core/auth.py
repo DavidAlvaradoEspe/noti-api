@@ -15,7 +15,7 @@ from noti_api.database.base import get_db
 from noti_api.models.user import User
 from noti_api.schemas.auth import TokenPayload
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="v1/auth/token")
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:

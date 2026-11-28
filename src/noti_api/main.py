@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, APIRouter
 
 from noti_api.database.base import Base, engine
 import noti_api.models.user
@@ -19,6 +19,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Noti API", lifespan=lifespan)
 
-app.include_router(auth_router, prefix="/auth", tags=["auth"])
-app.include_router(user_router, prefix="/users", tags=["users"])
-app.include_router(notification_router, prefix="/notifications", tags=["notifications"])
+v1_router = APIRouter(prefix="/v1")
+v1_router.include_router(auth_router, prefix="/auth", tags=["auth"])
+v1_router.include_router(user_router, prefix="/users", tags=["users"])
+v1_router.include_router(notification_router, prefix="/notifications", tags=["notifications"])
+
+app.include_router(v1_router)
