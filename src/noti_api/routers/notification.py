@@ -11,7 +11,7 @@ from noti_api.schemas.notification import (
     NotificationResponse,
     NotificationUpdate,
 )
-from noti_api.services.notification import NotificationService
+from noti_api.application.notification_service import NotificationService
 from noti_api.routers.dependencies import get_notification_service
 router = APIRouter()
 

@@ -1,7 +1,9 @@
 from typing import Protocol
 from uuid import UUID
 
+from noti_api.application.inputs import CreateNotificationInput
 from noti_api.application.results import NotificationResult
+from noti_api.application.types import DeliveryStatus
 
 
 class NotificationRepository(Protocol):
@@ -25,4 +27,19 @@ class NotificationRepository(Protocol):
         limit: int,
         offset: int,
     ) -> tuple[int, list[NotificationResult]]:
+        ...
+
+    async def create_pending(
+            self,
+            data: CreateNotificationInput,
+            user_id: UUID,
+    ) -> NotificationResult:
+        ...
+
+    async def complete_creation(
+            self,
+            notification_id: UUID,
+            user_id: UUID,
+            delivery_statuses: dict[UUID, DeliveryStatus],
+    ) -> NotificationResult:
         ...
