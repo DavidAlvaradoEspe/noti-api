@@ -1,20 +1,15 @@
 import uuid
-from enum import Enum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Uuid, String, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from noti_api.application.types import DeliveryStatus
 from noti_api.database.base import Base
 
 if TYPE_CHECKING:
     from noti_api.models.notification import Notification
 
-
-class DeliveryStatus(str, Enum):
-    PENDING = "PENDING"
-    SENT = "SENT"
-    FAILED = "FAILED"
 
 class NotificationDelivery(Base):
     __tablename__ = "notification_delivery"

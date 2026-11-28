@@ -1,22 +1,17 @@
 from datetime import UTC, datetime
-from enum import Enum
 from typing import TYPE_CHECKING
 import uuid
 
 from sqlalchemy import DateTime, ForeignKey, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from noti_api.application.types import ChannelType
 from noti_api.database.base import Base
 
 if TYPE_CHECKING:
     from noti_api.models.user import User
     from noti_api.models.notification_delivery import NotificationDelivery
 
-
-class ChannelType(str, Enum):
-    EMAIL = "EMAIL"
-    SMS = "SMS"
-    PUSH = "PUSH"
 
 
 class Notification(Base):
