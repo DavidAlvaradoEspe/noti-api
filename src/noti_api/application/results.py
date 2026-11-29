@@ -26,3 +26,8 @@ class NotificationResult:
     created_at: datetime
     updated_at: datetime
     deliveries: list[NotificationDeliveryResult]
+
+@dataclass
+class UserPublicResult:
+    id: UUID
+    username: str
