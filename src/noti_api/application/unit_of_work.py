@@ -1,7 +1,7 @@
 from types import TracebackType
 from typing import Protocol, Self
 
-from noti_api.application.repositories import NotificationRepository
+from noti_api.application.notification_repository import NotificationRepository
 
 
 class UnitOfWork(Protocol):

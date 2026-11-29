@@ -8,7 +8,9 @@ from noti_api.application.types import DeliveryStatus
 
 class NotificationRepository(Protocol):
     async def soft_delete(
-        self, notification_id: UUID, user_id: UUID
+        self,
+        notification_id: UUID,
+        user_id: UUID
     ) -> bool:
         ...
 
@@ -43,3 +45,4 @@ class NotificationRepository(Protocol):
             delivery_statuses: dict[UUID, DeliveryStatus],
     ) -> NotificationResult:
         ...
+

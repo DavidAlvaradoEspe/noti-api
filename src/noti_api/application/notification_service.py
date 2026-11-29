@@ -18,7 +18,6 @@ class NotificationService:
     def __init__(self,
                  uow_factory: Callable[[], UnitOfWork],
                  channel_selector: Callable[[ChannelType], Channel],
-
                  ):
         self.uow_factory = uow_factory
         self.channel_selector = channel_selector

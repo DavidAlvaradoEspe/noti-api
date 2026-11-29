@@ -2,7 +2,7 @@ from typing import Self
 from types import TracebackType
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from noti_api.application.repositories import NotificationRepository
+from noti_api.application.notification_repository import NotificationRepository
 from noti_api.infrastructure.notification_repository import (
     SqlAlchemyNotificationRepository,
 )
