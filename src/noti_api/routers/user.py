@@ -5,9 +5,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from noti_api.application.user_service import UserService
 from noti_api.core.auth import CurrentUser
 from noti_api.database.base import get_db
 from noti_api.models.user import User
+from noti_api.routers.dependencies import get_user_service
 from noti_api.schemas.user import UserPrivate, UserPublic, UserUpdate
 
 router = APIRouter()
@@ -24,14 +26,17 @@ async def get_current_user_profile(
 @router.get("/{user_id}", response_model=UserPublic)
 async def get_user(
     user_id: UUID,
-    db: Annotated[AsyncSession, Depends(get_db)],
+    service: Annotated[
+        UserService, Depends(get_user_service)
+    ],
 ):
-    """Get public profile of a user by id."""
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalars().first()
-    if user:
-        return user
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    user = await service.get_user(
+        user_id=user_id,
+    )
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    return user
+
 
 
 @router.patch("/{user_id}", response_model=UserPrivate)
