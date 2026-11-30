@@ -6,7 +6,10 @@ from noti_api.application.notification_repository import NotificationRepository
 from noti_api.infrastructure.notification_repository import (
     SqlAlchemyNotificationRepository,
 )
-
+from noti_api.application.user_repository import UserRepository
+from noti_api.infrastructure.user_repository import (
+    SqlAlchemyUserRepository,
+)
 
 class SqlAlchemyUnitOfWork:
     def __init__(
@@ -16,12 +19,14 @@ class SqlAlchemyUnitOfWork:
         self._session_factory = session_factory
         self._session: AsyncSession
         self.notifications: NotificationRepository
+        self.users: UserRepository
 
     async def __aenter__(self) -> Self:
         self._session = self._session_factory()
         self.notifications = SqlAlchemyNotificationRepository(
             self._session
         )
+        self.users = SqlAlchemyUserRepository(self._session)
         return self
 
     async def __aexit__(

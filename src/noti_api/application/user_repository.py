@@ -1,7 +1,8 @@
 from typing import Protocol
 from uuid import UUID
 
-from noti_api.application.results import UserPublicResult
+from noti_api.application.inputs import UpdateUserInput
+from noti_api.application.results import PublicUserResult, PrivateUserResult
 
 
 class UserRepository(Protocol):
@@ -9,5 +10,13 @@ class UserRepository(Protocol):
     async def get_user(
             self,
             user_id: UUID,
-    ) -> UserPublicResult | None:
+    ) -> PublicUserResult | None:
         ...
+
+    async def update_user(
+            self,
+            user_id: UUID,
+            user_update: UpdateUserInput
+    ) -> PrivateUserResult | None:
+        ...
+

@@ -2,10 +2,11 @@ from types import TracebackType
 from typing import Protocol, Self
 
 from noti_api.application.notification_repository import NotificationRepository
-
+from noti_api.application.user_repository import UserRepository
 
 class UnitOfWork(Protocol):
     notifications: NotificationRepository
+    users: UserRepository
 
     async def __aenter__(self) -> Self:
         ...

@@ -28,6 +28,16 @@ class NotificationResult:
     deliveries: list[NotificationDeliveryResult]
 
 @dataclass
-class UserPublicResult:
+class PublicUserResult:
     id: UUID
     username: str
+
+@dataclass
+class PrivateUserResult:
+    id: UUID
+    username: str
+    first_name: str
+    last_name: str
+    email: str
+    phone_number: str
+    is_active: bool

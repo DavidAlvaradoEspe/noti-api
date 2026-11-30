@@ -1,19 +1,32 @@
 from uuid import UUID
 
-from noti_api.application.results import UserPublicResult
-from noti_api.application.user_repository import UserRepository
+from noti_api.application.inputs import UpdateUserInput
+from noti_api.application.results import PublicUserResult, PrivateUserResult
+from collections.abc import Callable
+from noti_api.application.unit_of_work import UnitOfWork
 
 
 class UserService:
     def __init__(
             self,
-            repository: UserRepository
+            uow_factory: Callable[[], UnitOfWork],
     ) -> None:
-        self.repository = repository
+        self.uow_factory = uow_factory
 
     async def get_user(
             self,
             user_id: UUID
-    ) -> UserPublicResult | None:
-        return await self.repository.get_user(
-            user_id=user_id)
+    ) -> PublicUserResult | None:
+        async with self.uow_factory() as work:
+            return await work.users.get_user(user_id=user_id)
+    async def update_user(
+            self,
+            user_id: UUID,
+            user_update: UpdateUserInput
+
+    ) -> PrivateUserResult | None:
+        async with self.uow_factory() as work:
+            user = await work.users.update_user(user_id=user_id,user_update=user_update)
+            if user is not None:
+                await work.commit()
+            return user
