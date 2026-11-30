@@ -45,10 +45,17 @@ async def get_user(
 async def update_user(
     user_id: UUID,
     user_update: UserUpdate,
+    current_user: CurrentUser,
     service: Annotated[
         UserService, Depends(get_user_service)
     ],
 ):
+    if user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only manage your own account",
+        )
+
     input_data = UpdateUserInput(
         username=user_update.username,
         first_name=user_update.first_name,
@@ -83,10 +90,17 @@ async def update_user(
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(
     user_id: UUID,
+    current_user: CurrentUser,
     service: Annotated[
          UserService, Depends(get_user_service)
     ],
 ):
+    if user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only manage your own account",
+        )
+
     success = await service.deactivate_user(user_id)
     if not success:
         raise HTTPException(
