@@ -83,16 +83,13 @@ async def update_user(
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(
     user_id: UUID,
-    db: Annotated[AsyncSession, Depends(get_db)],
+    service: Annotated[
+         UserService, Depends(get_user_service)
+    ],
 ):
-    """Delete a user by id."""
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalars().first()
-    if not user:
+    success = await service.deactivate_user(user_id)
+    if not success:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
         )
-
-    await db.delete(user)
-    await db.commit()

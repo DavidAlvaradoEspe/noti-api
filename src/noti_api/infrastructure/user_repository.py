@@ -83,3 +83,19 @@ class SqlAlchemyUserRepository:
         )
 
 
+    async def deactivate_user(
+            self,
+            user_id: UUID
+    ) -> bool:
+        result = await self.db.execute(
+            select(User).where(
+                User.id == user_id,
+                User.is_active.is_(True),
+            ))
+        user = result.scalars().first()
+        if not user:
+            return False
+        user.deactivate()
+        await self.db.flush()
+        await self.db.refresh(user)
+        return True

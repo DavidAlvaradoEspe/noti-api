@@ -30,3 +30,13 @@ class UserService:
             if user is not None:
                 await work.commit()
             return user
+    async def deactivate_user(
+            self,
+            user_id: UUID,
+
+    ) -> bool:
+        async with self.uow_factory() as work:
+            success = await work.users.deactivate_user(user_id=user_id)
+            if success:
+                await work.commit()
+            return success

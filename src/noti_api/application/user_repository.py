@@ -20,3 +20,8 @@ class UserRepository(Protocol):
     ) -> PrivateUserResult | None:
         ...
 
+    async def deactivate_user(
+            self,
+            user_id: UUID,
+    ) -> bool:
+        ...
