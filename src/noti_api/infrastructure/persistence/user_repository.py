@@ -1,9 +1,12 @@
 from uuid import UUID
+import sqlite3
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.exc import IntegrityError
 
 from noti_api.application.users.errors import (
+    EmailAlreadyExistsError,
     UsernameAlreadyExistsError,
     PhoneNumberAlreadyExistsError,
 )
@@ -18,6 +21,25 @@ class SqlAlchemyUserRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
 
+    async def _flush_user_changes(self) -> None:
+        try:
+            await self.db.flush()
+        except IntegrityError as exc:
+            original = exc.orig
+            if getattr(original, "sqlite_errorcode", None) != sqlite3.SQLITE_CONSTRAINT_UNIQUE:
+                raise
+
+            errors = {
+                "UNIQUE constraint failed: user.username": UsernameAlreadyExistsError,
+                "UNIQUE constraint failed: user.username_key": UsernameAlreadyExistsError,
+                "UNIQUE constraint failed: user.email": EmailAlreadyExistsError,
+                "UNIQUE constraint failed: user.email_key": EmailAlreadyExistsError,
+                "UNIQUE constraint failed: user.phone_number": PhoneNumberAlreadyExistsError,
+            }
+            error_type = errors.get(str(original))
+            if error_type is None:
+                raise
+            raise error_type() from exc
 
     async def get_user(
             self,
@@ -78,7 +100,7 @@ class SqlAlchemyUserRepository:
         if user_update.phone_number is not None:
             user.phone_number = user_update.phone_number
 
-        await self.db.flush()
+        await self._flush_user_changes()
         await self.db.refresh(user)
 
         return PrivateUserResult(
@@ -125,7 +147,7 @@ class SqlAlchemyUserRepository:
             _password_hash=data.password_hash,
         )
         self.db.add(user)
-        await self.db.flush()
+        await self._flush_user_changes()
 
         return PrivateUserResult(
             id=user.id,
