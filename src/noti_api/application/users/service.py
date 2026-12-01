@@ -36,6 +36,23 @@ class UserService:
 
     ) -> PrivateUserResult | None:
         async with self.uow_factory() as work:
+            if await work.users.get_private_by_id(user_id) is None:
+                return None
+
+            if user_update.username is not None:
+                if await work.users.username_exists(
+                    user_update.username,
+                    exclude_user_id=user_id,
+                ):
+                    raise UsernameAlreadyExistsError()
+
+            if user_update.phone_number is not None:
+                if await work.users.phone_number_exists(
+                    user_update.phone_number,
+                    exclude_user_id=user_id,
+                ):
+                    raise PhoneNumberAlreadyExistsError()
+
             user = await work.users.update_user(user_id=user_id,user_update=user_update)
             if user is not None:
                 await work.commit()

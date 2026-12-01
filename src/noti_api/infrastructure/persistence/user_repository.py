@@ -64,35 +64,9 @@ class SqlAlchemyUserRepository:
         user = result.scalars().first()
         if not user:
             return None
-        new_username_key = user.username_key
-        if user_update.username is not None:
-            new_username_key = normalize_user_identifier(
-                user_update.username,
-            )
-            result = await self.db.execute(
-                select(User.id).where(
-                    User.username_key == new_username_key,
-                    User.id != user_id,
-                ),
-            )
-
-            if result.first() is not None:
-                raise UsernameAlreadyExistsError()
-
-        if (
-                user_update.phone_number is not None
-                and user_update.phone_number != user.phone_number
-        ):
-            result = await self.db.execute(
-                select(User).where(User.phone_number == user_update.phone_number),
-            )
-            existing_phone = result.scalars().first()
-            if existing_phone:
-                raise PhoneNumberAlreadyExistsError()
-
         if user_update.username is not None:
             user.username = user_update.username
-            user.username_key = new_username_key
+            user.username_key = normalize_user_identifier(user_update.username)
         if user_update.first_name is not None:
             user.first_name = user_update.first_name
         if user_update.last_name is not None:
@@ -159,10 +133,17 @@ class SqlAlchemyUserRepository:
             is_active=user.is_active,
         )
 
-    async def username_exists(self, username: str) -> bool:
+    async def username_exists(
+        self,
+        username: str,
+        *,
+        exclude_user_id: UUID | None = None,
+    ) -> bool:
         query = select(User.id).where(
             User.username_key == normalize_user_identifier(username),
         )
+        if exclude_user_id is not None:
+            query = query.where(User.id != exclude_user_id)
         result = await self.db.execute(query)
         return result.first() is not None
 
@@ -173,8 +154,15 @@ class SqlAlchemyUserRepository:
         result = await self.db.execute(query)
         return result.first() is not None
 
-    async def phone_number_exists(self, phone_number: str) -> bool:
+    async def phone_number_exists(
+        self,
+        phone_number: str,
+        *,
+        exclude_user_id: UUID | None = None,
+    ) -> bool:
         query = select(User.id).where(User.phone_number == phone_number)
+        if exclude_user_id is not None:
+            query = query.where(User.id != exclude_user_id)
         result = await self.db.execute(query)
         return result.first() is not None
 
