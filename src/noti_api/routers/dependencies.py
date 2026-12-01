@@ -5,7 +5,7 @@ from noti_api.infrastructure.channels.factory import ChannelFactory
 from noti_api.application.unit_of_work import UnitOfWork
 from noti_api.database.base import AsyncSessionLocal
 from noti_api.infrastructure.unit_of_work import SqlAlchemyUnitOfWork
-
+from noti_api.infrastructure.password_hasher import PwdlibPasswordHasher
 
 async def get_notification_service() -> NotificationService:
     return NotificationService(
@@ -14,7 +14,10 @@ async def get_notification_service() -> NotificationService:
     )
 
 async def get_user_service() -> UserService:
-    return UserService(uow_factory=get_unit_of_work)
+    return UserService(
+        uow_factory=get_unit_of_work,
+        password_hasher=PwdlibPasswordHasher(),
+    )
 
 
 def get_unit_of_work() -> UnitOfWork:

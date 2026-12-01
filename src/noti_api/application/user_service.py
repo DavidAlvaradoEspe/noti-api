@@ -1,17 +1,23 @@
 from uuid import UUID
-
+from noti_api.application.inputs import NewUserData, RegisterUserInput
+from noti_api.application.errors import (
+    EmailAlreadyExistsError,
+    UsernameAlreadyExistsError,
+)
 from noti_api.application.inputs import UpdateUserInput
 from noti_api.application.results import PublicUserResult, PrivateUserResult
 from collections.abc import Callable
 from noti_api.application.unit_of_work import UnitOfWork
-
+from noti_api.application.password_hasher import PasswordHasher
 
 class UserService:
     def __init__(
             self,
             uow_factory: Callable[[], UnitOfWork],
+            password_hasher: PasswordHasher,
     ) -> None:
         self.uow_factory = uow_factory
+        self.password_hasher = password_hasher
 
     async def get_user(
             self,
@@ -19,6 +25,7 @@ class UserService:
     ) -> PublicUserResult | None:
         async with self.uow_factory() as work:
             return await work.users.get_user(user_id=user_id)
+
     async def update_user(
             self,
             user_id: UUID,
@@ -30,6 +37,7 @@ class UserService:
             if user is not None:
                 await work.commit()
             return user
+
     async def deactivate_user(
             self,
             user_id: UUID,
@@ -40,3 +48,31 @@ class UserService:
             if success:
                 await work.commit()
             return success
+
+    async def register_user(
+            self,
+            data: RegisterUserInput,
+    ) -> PrivateUserResult:
+        async with self.uow_factory() as work:
+            if await work.users.username_exists(data.username):
+                raise UsernameAlreadyExistsError()
+
+            email = data.email.lower()
+            if await work.users.email_exists(email):
+                raise EmailAlreadyExistsError()
+
+            hashed_password = self.password_hasher.hash(data.password)
+
+            new_user = NewUserData(
+                username=data.username,
+                first_name=data.first_name,
+                last_name=data.last_name,
+                email=email,
+                phone_number=data.phone_number,
+                password_hash=hashed_password,
+                is_active=data.is_active,
+            )
+
+            result = await work.users.create_user(new_user)
+            await work.commit()
+            return result

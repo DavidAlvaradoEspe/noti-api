@@ -15,6 +15,14 @@ from noti_api.models.user import User
 from noti_api.schemas.auth import Token
 from noti_api.schemas.user import UserCreate, UserPrivate
 
+from noti_api.application.errors import (
+    EmailAlreadyExistsError,
+    UsernameAlreadyExistsError,
+)
+from noti_api.application.inputs import RegisterUserInput
+from noti_api.application.user_service import UserService
+from noti_api.routers.dependencies import get_user_service
+
 router = APIRouter()
 
 
@@ -31,45 +39,30 @@ router = APIRouter()
 )
 async def create_user(
     user: UserCreate,
-    db: Annotated[AsyncSession, Depends(get_db)],
+    service: Annotated[UserService, Depends(get_user_service)],
 ):
-    """Register a new user."""
-    result = await db.execute(
-        select(User).where(
-            func.lower(User.username) == user.username.lower(),
-        ),
-    )
-    existing_user = result.scalars().first()
-    if existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Username already exists",
-        )
-
-    result = await db.execute(
-        select(User).where(func.lower(User.email) == user.email.lower()),
-    )
-    existing_email = result.scalars().first()
-    if existing_email:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already registered",
-        )
-
-    new_user = User(
+    input_data = RegisterUserInput(
         username=user.username,
         first_name=user.first_name,
         last_name=user.last_name,
-        email=user.email.lower(),
+        email=str(user.email),
         phone_number=user.phone_number,
+        password=user.password,
         is_active=user.is_active,
     )
-    new_user.set_password(user.password)
-    db.add(new_user)
-    await db.commit()
-    await db.refresh(new_user)
-    return new_user
 
+    try:
+        return await service.register_user(input_data)
+    except UsernameAlreadyExistsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Username already exists",
+        ) from exc
+    except EmailAlreadyExistsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email already registered",
+        ) from exc
 
 @router.post("/token", response_model=Token)
 @router.post("/login", response_model=Token, include_in_schema=False)
