@@ -14,9 +14,19 @@ class User(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid7)
     username: Mapped[str] = mapped_column(String(100), unique=True)
+    username_key: Mapped[str] = mapped_column(
+        String,
+        nullable=False,
+        unique=True,
+    )
     first_name: Mapped[str] = mapped_column(String(255))
     last_name: Mapped[str] = mapped_column(String(255))
     email: Mapped[str] = mapped_column(String(255), unique=True)
+    email_key: Mapped[str] = mapped_column(
+        String,
+        nullable=False,
+        unique=True,
+    )
     _password_hash: Mapped[str] = mapped_column("password_hash",String(255))
     phone_number: Mapped[str] = mapped_column(String(255), unique=True)
     is_active: Mapped[bool] = mapped_column(Boolean)
@@ -24,6 +34,7 @@ class User(Base):
         back_populates="created_by",
         cascade="all, delete-orphan"
     )
+
 
     @property
     def password_hash(self) -> str:

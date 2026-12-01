@@ -1,17 +1,23 @@
 from uuid import UUID
 
-from sqlalchemy import select, func
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from noti_api.application.users.errors import UsernameAlreadyExistsError, PhoneNumberAlreadyExistsError
+from noti_api.application.users.errors import (
+    UsernameAlreadyExistsError,
+    PhoneNumberAlreadyExistsError,
+)
 from noti_api.application.users.inputs import UpdateUserInput, NewUserData
 from noti_api.application.users.results import PublicUserResult, PrivateUserResult, UserCredentials
 from noti_api.infrastructure.persistence.models.user import User
-
+from noti_api.application.users.normalization import (
+    normalize_user_identifier,
+)
 
 class SqlAlchemyUserRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
+
 
     async def get_user(
             self,
@@ -36,17 +42,19 @@ class SqlAlchemyUserRepository:
         user = result.scalars().first()
         if not user:
             return None
-        if (
-                user_update.username is not None
-                and user_update.username.lower() != user.username.lower()
-        ):
+        new_username_key = user.username_key
+        if user_update.username is not None:
+            new_username_key = normalize_user_identifier(
+                user_update.username,
+            )
             result = await self.db.execute(
-                select(User).where(
-                    func.lower(User.username) == user_update.username.lower(),
+                select(User.id).where(
+                    User.username_key == new_username_key,
+                    User.id != user_id,
                 ),
             )
-            existing_user = result.scalars().first()
-            if existing_user:
+
+            if result.first() is not None:
                 raise UsernameAlreadyExistsError()
 
         if (
@@ -62,6 +70,7 @@ class SqlAlchemyUserRepository:
 
         if user_update.username is not None:
             user.username = user_update.username
+            user.username_key = new_username_key
         if user_update.first_name is not None:
             user.first_name = user_update.first_name
         if user_update.last_name is not None:
@@ -106,9 +115,11 @@ class SqlAlchemyUserRepository:
     ) -> PrivateUserResult:
         user = User(
             username=data.username,
+            username_key=normalize_user_identifier(data.username),
             first_name=data.first_name,
             last_name=data.last_name,
             email=data.email,
+            email_key=normalize_user_identifier(data.email),
             phone_number=data.phone_number,
             is_active=data.is_active,
             _password_hash=data.password_hash,
@@ -128,14 +139,14 @@ class SqlAlchemyUserRepository:
 
     async def username_exists(self, username: str) -> bool:
         query = select(User.id).where(
-            func.lower(User.username) == username.lower(),
+            User.username_key == normalize_user_identifier(username),
         )
         result = await self.db.execute(query)
         return result.first() is not None
 
     async def email_exists(self, email: str) -> bool:
         query = select(User.id).where(
-            func.lower(User.email) == email.lower(),
+            User.email_key == normalize_user_identifier(email),
         )
         result = await self.db.execute(query)
         return result.first() is not None
@@ -145,7 +156,7 @@ class SqlAlchemyUserRepository:
             email: str,
     ) -> UserCredentials | None:
         query = select(User).where(
-            func.lower(User.email) == email.lower(),
+            User.email_key == normalize_user_identifier(email),
         )
         result = await self.db.execute(query)
         user = result.scalars().first()
