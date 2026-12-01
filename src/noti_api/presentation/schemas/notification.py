@@ -3,7 +3,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 from noti_api.application.types import ChannelType
 from noti_api.application.types import DeliveryStatus
-from noti_api.schemas.user import UserPublic
+from noti_api.presentation.schemas.user import UserPublic
 
 class NotificationDeliveryResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

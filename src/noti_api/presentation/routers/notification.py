@@ -4,15 +4,15 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from noti_api.application.inputs import CreateNotificationInput
-from noti_api.core.auth import CurrentUser
-from noti_api.schemas.common import PaginatedResponse
-from noti_api.schemas.notification import (
+from noti_api.presentation.dependencies.auth import CurrentUser
+from noti_api.presentation.schemas.common import PaginatedResponse
+from noti_api.presentation.schemas.notification import (
     NotificationCreate,
     NotificationResponse,
     NotificationUpdate,
 )
 from noti_api.application.notification_service import NotificationService
-from noti_api.routers.dependencies import get_notification_service
+from noti_api.presentation.dependencies.services import get_notification_service
 router = APIRouter()
 
 

@@ -10,7 +10,7 @@ from noti_api.application.errors import (
 )
 from noti_api.application.results import PrivateUserResult
 from noti_api.application.user_service import UserService
-from noti_api.routers.dependencies import get_user_service
+from noti_api.presentation.dependencies.services import get_user_service
 
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="v1/auth/token")

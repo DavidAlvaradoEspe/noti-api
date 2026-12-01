@@ -6,9 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from noti_api.application.errors import UsernameAlreadyExistsError, PhoneNumberAlreadyExistsError
 from noti_api.application.inputs import UpdateUserInput
 from noti_api.application.user_service import UserService
-from noti_api.core.auth import CurrentUser
-from noti_api.routers.dependencies import get_user_service
-from noti_api.schemas.user import UserPrivate, UserPublic, UserUpdate
+from noti_api.presentation.dependencies.auth import CurrentUser
+from noti_api.presentation.dependencies.services import get_user_service
+from noti_api.presentation.schemas.user import UserPrivate, UserPublic, UserUpdate
 
 router = APIRouter()
 
