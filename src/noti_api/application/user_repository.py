@@ -1,7 +1,7 @@
 from typing import Protocol
 from uuid import UUID
 
-from noti_api.application.inputs import UpdateUserInput
+from noti_api.application.inputs import UpdateUserInput, NewUserData
 from noti_api.application.results import PublicUserResult, PrivateUserResult
 
 
@@ -24,4 +24,16 @@ class UserRepository(Protocol):
             self,
             user_id: UUID,
     ) -> bool:
+        ...
+
+    async def create_user(
+            self,
+            data: NewUserData,
+    ) -> PrivateUserResult:
+        ...
+
+    async def username_exists(self, username: str) -> bool:
+        ...
+
+    async def email_exists(self, email: str) -> bool:
         ...

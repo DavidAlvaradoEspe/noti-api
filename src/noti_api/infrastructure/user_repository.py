@@ -4,7 +4,7 @@ from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from noti_api.application.errors import UsernameAlreadyExistsError, PhoneNumberAlreadyExistsError
-from noti_api.application.inputs import UpdateUserInput
+from noti_api.application.inputs import UpdateUserInput, NewUserData
 from noti_api.application.results import PublicUserResult, PrivateUserResult
 from noti_api.models.user import User
 
@@ -99,3 +99,43 @@ class SqlAlchemyUserRepository:
         await self.db.flush()
         await self.db.refresh(user)
         return True
+
+    async def create_user(
+        self,
+        data: NewUserData,
+    ) -> PrivateUserResult:
+        user = User(
+            username=data.username,
+            first_name=data.first_name,
+            last_name=data.last_name,
+            email=data.email,
+            phone_number=data.phone_number,
+            is_active=data.is_active,
+            _password_hash=data.password_hash,
+        )
+        self.db.add(user)
+        await self.db.flush()
+
+        return PrivateUserResult(
+            id=user.id,
+            username=user.username,
+            first_name=user.first_name,
+            last_name=user.last_name,
+            email=user.email,
+            phone_number=user.phone_number,
+            is_active=user.is_active,
+        )
+
+    async def username_exists(self, username: str) -> bool:
+        query = select(User.id).where(
+            func.lower(User.username) == username.lower(),
+        )
+        result = await self.db.execute(query)
+        return result.first() is not None
+
+    async def email_exists(self, email: str) -> bool:
+        query = select(User.id).where(
+            func.lower(User.email) == email.lower(),
+        )
+        result = await self.db.execute(query)
+        return result.first() is not None
