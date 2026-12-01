@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, APIRouter
 
-from noti_api.infrastructure.persistence.database.base import Base, engine
+from noti_api.infrastructure.persistence.database.base import engine
 import noti_api.infrastructure.persistence.models.user
 import noti_api.infrastructure.persistence.models.notification
 import noti_api.infrastructure.persistence.models.notification_delivery
@@ -12,9 +12,11 @@ from noti_api.presentation.routers.user import router as user_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    yield
+    # Schema changes are applied explicitly with Alembic before starting the API.
+    try:
+        yield
+    finally:
+        await engine.dispose()
 
 
 app = FastAPI(title="Noti API", lifespan=lifespan)
