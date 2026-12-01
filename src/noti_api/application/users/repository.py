@@ -38,6 +38,9 @@ class UserRepository(Protocol):
     async def email_exists(self, email: str) -> bool:
         ...
 
+    async def phone_number_exists(self, phone_number: str) -> bool:
+        ...
+
     async def get_credentials_by_email(
             self,
             email: str,

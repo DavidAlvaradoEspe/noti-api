@@ -1,6 +1,6 @@
 from uuid import UUID
 from noti_api.application.users.inputs import NewUserData, RegisterUserInput
-from noti_api.application.users.errors import EmailAlreadyExistsError, UsernameAlreadyExistsError, InvalidCredentialsError, InvalidTokenError, UserNotFoundError, InactiveUserError
+from noti_api.application.users.errors import EmailAlreadyExistsError, UsernameAlreadyExistsError, InvalidCredentialsError, InvalidTokenError, UserNotFoundError, InactiveUserError, PhoneNumberAlreadyExistsError
 from noti_api.application.users.inputs import UpdateUserInput
 from noti_api.application.users.results import PublicUserResult, PrivateUserResult
 from collections.abc import Callable
@@ -64,6 +64,9 @@ class UserService:
             if await work.users.email_exists(email):
                 raise EmailAlreadyExistsError()
 
+            if await work.users.phone_number_exists(data.phone_number):
+                raise PhoneNumberAlreadyExistsError()
+
             hashed_password = self.password_hasher.hash(data.password)
 
             new_user = NewUserData(
@@ -99,6 +102,7 @@ class UserService:
             )
             if not valid:
                 raise InvalidCredentialsError()
+
 
             return credentials.id
 

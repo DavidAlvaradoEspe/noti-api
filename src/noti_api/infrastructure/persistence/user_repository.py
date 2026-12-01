@@ -173,6 +173,11 @@ class SqlAlchemyUserRepository:
         result = await self.db.execute(query)
         return result.first() is not None
 
+    async def phone_number_exists(self, phone_number: str) -> bool:
+        query = select(User.id).where(User.phone_number == phone_number)
+        result = await self.db.execute(query)
+        return result.first() is not None
+
     async def get_credentials_by_email(
             self,
             email: str,
