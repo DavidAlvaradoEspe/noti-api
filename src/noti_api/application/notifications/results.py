@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
@@ -26,23 +26,3 @@ class NotificationResult:
     created_at: datetime
     updated_at: datetime
     deliveries: list[NotificationDeliveryResult]
-
-@dataclass
-class PublicUserResult:
-    id: UUID
-    username: str
-
-@dataclass
-class PrivateUserResult:
-    id: UUID
-    username: str
-    first_name: str
-    last_name: str
-    email: str
-    phone_number: str
-    is_active: bool
-
-@dataclass
-class UserCredentials:
-    id: UUID
-    password_hash: str = field(repr=False)

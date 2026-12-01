@@ -6,12 +6,9 @@ from fastapi.security import OAuth2PasswordRequestForm
 from noti_api.presentation.schemas.auth import Token
 from noti_api.presentation.schemas.user import UserCreate, UserPrivate
 
-from noti_api.application.errors import (
-    EmailAlreadyExistsError,
-    UsernameAlreadyExistsError, InvalidCredentialsError,
-)
-from noti_api.application.inputs import RegisterUserInput
-from noti_api.application.user_service import UserService
+from noti_api.application.users.errors import EmailAlreadyExistsError, UsernameAlreadyExistsError, InvalidCredentialsError
+from noti_api.application.users.inputs import RegisterUserInput
+from noti_api.application.users.service import UserService
 from noti_api.presentation.dependencies.services import get_user_service
 
 router = APIRouter()

@@ -1,6 +1,6 @@
 from datetime import datetime, UTC
 
-from noti_api.application.channels import Channel, ChannelDeliveryError
+from noti_api.application.notifications.channels import Channel, ChannelDeliveryError
 
 
 class SMSChannel(Channel):

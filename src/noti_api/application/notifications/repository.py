@@ -1,9 +1,9 @@
 from typing import Protocol
 from uuid import UUID
 
-from noti_api.application.inputs import CreateNotificationInput
-from noti_api.application.results import NotificationResult
-from noti_api.application.types import DeliveryStatus
+from noti_api.application.notifications.inputs import CreateNotificationInput
+from noti_api.application.notifications.results import NotificationResult
+from noti_api.application.notifications.types import DeliveryStatus
 
 
 class NotificationRepository(Protocol):

@@ -1,5 +1,5 @@
-from noti_api.application.notification_service import NotificationService
-from noti_api.application.user_service import UserService
+from noti_api.application.notifications.service import NotificationService
+from noti_api.application.users.service import UserService
 from noti_api.infrastructure.channels.factory import ChannelFactory
 
 from noti_api.application.unit_of_work import UnitOfWork

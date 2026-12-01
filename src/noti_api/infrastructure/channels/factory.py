@@ -1,5 +1,5 @@
-from noti_api.application.types import ChannelType
-from noti_api.application.channels import Channel
+from noti_api.application.notifications.types import ChannelType
+from noti_api.application.notifications.channels import Channel
 from noti_api.infrastructure.channels.email import EmailChannel
 from noti_api.infrastructure.channels.push import PushChannel
 from noti_api.infrastructure.channels.sms import SMSChannel

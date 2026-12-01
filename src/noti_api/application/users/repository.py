@@ -1,8 +1,8 @@
 from typing import Protocol
 from uuid import UUID
 
-from noti_api.application.inputs import UpdateUserInput, NewUserData
-from noti_api.application.results import PublicUserResult, PrivateUserResult, UserCredentials
+from noti_api.application.users.inputs import UpdateUserInput, NewUserData
+from noti_api.application.users.results import PublicUserResult, PrivateUserResult, UserCredentials
 
 
 class UserRepository(Protocol):

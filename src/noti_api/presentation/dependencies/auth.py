@@ -3,13 +3,9 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 
-from noti_api.application.errors import (
-    InactiveUserError,
-    InvalidTokenError,
-    UserNotFoundError,
-)
-from noti_api.application.results import PrivateUserResult
-from noti_api.application.user_service import UserService
+from noti_api.application.users.errors import InactiveUserError, InvalidTokenError, UserNotFoundError
+from noti_api.application.users.results import PrivateUserResult
+from noti_api.application.users.service import UserService
 from noti_api.presentation.dependencies.services import get_user_service
 
 

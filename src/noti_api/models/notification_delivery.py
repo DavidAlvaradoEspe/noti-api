@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Uuid, String, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from noti_api.application.types import DeliveryStatus
+from noti_api.application.notifications.types import DeliveryStatus
 from noti_api.database.base import Base
 
 if TYPE_CHECKING:

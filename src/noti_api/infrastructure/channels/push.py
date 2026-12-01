@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 import json
 
-from noti_api.application.channels import Channel, ChannelDeliveryError
+from noti_api.application.notifications.channels import Channel, ChannelDeliveryError
 
 
 class PushChannel(Channel):

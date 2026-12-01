@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 import re
 
-from noti_api.application.channels import Channel, ChannelDeliveryError
+from noti_api.application.notifications.channels import Channel, ChannelDeliveryError
 
 # Standard RFC 5322 regex approximation for basic email validation
 EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")

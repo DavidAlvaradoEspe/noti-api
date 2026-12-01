@@ -3,9 +3,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from noti_api.application.errors import UsernameAlreadyExistsError, PhoneNumberAlreadyExistsError
-from noti_api.application.inputs import UpdateUserInput
-from noti_api.application.user_service import UserService
+from noti_api.application.users.errors import UsernameAlreadyExistsError, PhoneNumberAlreadyExistsError
+from noti_api.application.users.inputs import UpdateUserInput
+from noti_api.application.users.service import UserService
 from noti_api.presentation.dependencies.auth import CurrentUser
 from noti_api.presentation.dependencies.services import get_user_service
 from noti_api.presentation.schemas.user import UserPrivate, UserPublic, UserUpdate

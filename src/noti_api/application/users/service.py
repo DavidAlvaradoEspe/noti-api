@@ -1,16 +1,13 @@
 from uuid import UUID
-from noti_api.application.inputs import NewUserData, RegisterUserInput
-from noti_api.application.errors import (
-    EmailAlreadyExistsError,
-    UsernameAlreadyExistsError, InvalidCredentialsError, InvalidTokenError, UserNotFoundError, InactiveUserError,
-)
-from noti_api.application.inputs import UpdateUserInput
-from noti_api.application.results import PublicUserResult, PrivateUserResult
+from noti_api.application.users.inputs import NewUserData, RegisterUserInput
+from noti_api.application.users.errors import EmailAlreadyExistsError, UsernameAlreadyExistsError, InvalidCredentialsError, InvalidTokenError, UserNotFoundError, InactiveUserError
+from noti_api.application.users.inputs import UpdateUserInput
+from noti_api.application.users.results import PublicUserResult, PrivateUserResult
 from collections.abc import Callable
 from noti_api.application.unit_of_work import UnitOfWork
-from noti_api.application.password_hasher import PasswordHasher
-from noti_api.application.token_issuer import TokenIssuer
-from noti_api.application.token_verifier import TokenVerifier
+from noti_api.application.security.password_hasher import PasswordHasher
+from noti_api.application.security.token_issuer import TokenIssuer
+from noti_api.application.security.token_verifier import TokenVerifier
 
 class UserService:
     def __init__(

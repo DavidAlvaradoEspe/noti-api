@@ -5,7 +5,7 @@ import uuid
 from sqlalchemy import DateTime, ForeignKey, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from noti_api.application.types import ChannelType
+from noti_api.application.notifications.types import ChannelType
 from noti_api.database.base import Base
 
 if TYPE_CHECKING:

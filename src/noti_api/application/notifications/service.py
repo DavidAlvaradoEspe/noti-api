@@ -1,13 +1,13 @@
-from noti_api.application.inputs import CreateNotificationInput
+from noti_api.application.notifications.inputs import CreateNotificationInput
 
 from uuid import UUID
-from noti_api.application.results import NotificationResult
+from noti_api.application.notifications.results import NotificationResult
 import logging
 
 from collections.abc import Callable
 
-from noti_api.application.channels import Channel, ChannelDeliveryError
-from noti_api.application.types import ChannelType, DeliveryStatus
+from noti_api.application.notifications.channels import Channel, ChannelDeliveryError
+from noti_api.application.notifications.types import ChannelType, DeliveryStatus
 from noti_api.application.unit_of_work import UnitOfWork
 
 logger = logging.getLogger(__name__)

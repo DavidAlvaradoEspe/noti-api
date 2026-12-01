@@ -1,8 +1,8 @@
 from datetime import datetime
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
-from noti_api.application.types import ChannelType
-from noti_api.application.types import DeliveryStatus
+from noti_api.application.notifications.types import ChannelType
+from noti_api.application.notifications.types import DeliveryStatus
 from noti_api.presentation.schemas.user import UserPublic
 
 class NotificationDeliveryResponse(BaseModel):

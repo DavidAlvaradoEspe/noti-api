@@ -4,15 +4,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from noti_api.application.inputs import CreateNotificationInput
-from noti_api.application.types import DeliveryStatus
+from noti_api.application.notifications.inputs import CreateNotificationInput
+from noti_api.application.notifications.types import DeliveryStatus
 from noti_api.database.pagination import paginate
 from noti_api.models.notification import Notification
-from noti_api.application.results import (
-    NotificationCreatorResult,
-    NotificationDeliveryResult,
-    NotificationResult,
-)
+from noti_api.application.notifications.results import NotificationCreatorResult, NotificationDeliveryResult, NotificationResult
 from noti_api.models.notification_delivery import NotificationDelivery
 
 
