@@ -11,6 +11,7 @@ from noti_api.application.users.errors import (
     UsernameAlreadyExistsError,
     PhoneNumberAlreadyExistsError,
     InvalidCredentialsError,
+    InactiveUserError,
 )
 from noti_api.application.users.inputs import RegisterUserInput
 from noti_api.application.users.service import UserService
@@ -78,6 +79,11 @@ async def login_for_access_token(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+    except InactiveUserError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Inactive user account",
         ) from exc
 
     return Token(

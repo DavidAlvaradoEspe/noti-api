@@ -23,3 +23,4 @@ class PrivateUserResult:
 class UserCredentials:
     id: UUID
     password_hash: str = field(repr=False)
+    is_active: bool

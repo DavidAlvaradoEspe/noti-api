@@ -103,6 +103,8 @@ class UserService:
             if not valid:
                 raise InvalidCredentialsError()
 
+            if not credentials.is_active:
+                raise InactiveUserError()
 
             return credentials.id
 

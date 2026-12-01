@@ -194,6 +194,7 @@ class SqlAlchemyUserRepository:
         return UserCredentials(
             id=user.id,
             password_hash=user.password_hash,
+            is_active=user.is_active,
         )
 
     async def get_private_by_id(
