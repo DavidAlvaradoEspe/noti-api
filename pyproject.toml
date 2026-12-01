@@ -19,6 +19,7 @@ dependencies = [
     "spglib>=2.8.0",
     "sqlalchemy>=2.1.9",
     "sqlmodel>=0.0.50",
+    "uliweb-alembic>=0.6.9",
 ]
 
 [tool.fastapi]
@@ -27,3 +28,8 @@ entrypoint = "noti_api.main:app"
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "alembic>=1.20.1",
+]
