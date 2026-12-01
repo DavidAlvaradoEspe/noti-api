@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from noti_api.application.users.errors import UsernameAlreadyExistsError, PhoneNumberAlreadyExistsError
 from noti_api.application.users.inputs import UpdateUserInput, NewUserData
 from noti_api.application.users.results import PublicUserResult, PrivateUserResult, UserCredentials
-from noti_api.models.user import User
+from noti_api.infrastructure.persistence.models.user import User
 
 
 class SqlAlchemyUserRepository:

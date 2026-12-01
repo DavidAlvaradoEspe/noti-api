@@ -6,10 +6,10 @@ from sqlalchemy.orm import selectinload
 
 from noti_api.application.notifications.inputs import CreateNotificationInput
 from noti_api.application.notifications.types import DeliveryStatus
-from noti_api.database.pagination import paginate
-from noti_api.models.notification import Notification
+from noti_api.infrastructure.persistence.database.pagination import paginate
+from noti_api.infrastructure.persistence.models.notification import Notification
 from noti_api.application.notifications.results import NotificationCreatorResult, NotificationDeliveryResult, NotificationResult
-from noti_api.models.notification_delivery import NotificationDelivery
+from noti_api.infrastructure.persistence.models.notification_delivery import NotificationDelivery
 
 
 class SqlAlchemyNotificationRepository:

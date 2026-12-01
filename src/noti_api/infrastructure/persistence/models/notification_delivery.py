@@ -5,10 +5,10 @@ from sqlalchemy import Uuid, String, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from noti_api.application.notifications.types import DeliveryStatus
-from noti_api.database.base import Base
+from noti_api.infrastructure.persistence.database.base import Base
 
 if TYPE_CHECKING:
-    from noti_api.models.notification import Notification
+    from noti_api.infrastructure.persistence.models.notification import Notification
 
 
 class NotificationDelivery(Base):

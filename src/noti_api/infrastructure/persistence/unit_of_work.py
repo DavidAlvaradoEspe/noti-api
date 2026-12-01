@@ -3,11 +3,11 @@ from types import TracebackType
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from noti_api.application.notifications.repository import NotificationRepository
-from noti_api.infrastructure.notification_repository import (
+from noti_api.infrastructure.persistence.notification_repository import (
     SqlAlchemyNotificationRepository,
 )
 from noti_api.application.users.repository import UserRepository
-from noti_api.infrastructure.user_repository import (
+from noti_api.infrastructure.persistence.user_repository import (
     SqlAlchemyUserRepository,
 )
 

@@ -1,10 +1,10 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, APIRouter
 
-from noti_api.database.base import Base, engine
-import noti_api.models.user
-import noti_api.models.notification
-import noti_api.models.notification_delivery
+from noti_api.infrastructure.persistence.database.base import Base, engine
+import noti_api.infrastructure.persistence.models.user
+import noti_api.infrastructure.persistence.models.notification
+import noti_api.infrastructure.persistence.models.notification_delivery
 from noti_api.presentation.routers.auth import router as auth_router
 from noti_api.presentation.routers.notification import router as notification_router
 from noti_api.presentation.routers.user import router as user_router

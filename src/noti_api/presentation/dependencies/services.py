@@ -3,12 +3,12 @@ from noti_api.application.users.service import UserService
 from noti_api.infrastructure.channels.factory import ChannelFactory
 
 from noti_api.application.unit_of_work import UnitOfWork
-from noti_api.database.base import AsyncSessionLocal
-from noti_api.infrastructure.unit_of_work import SqlAlchemyUnitOfWork
-from noti_api.infrastructure.password_hasher import PwdlibPasswordHasher
+from noti_api.infrastructure.persistence.database.base import AsyncSessionLocal
+from noti_api.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
+from noti_api.infrastructure.security.password_hasher import PwdlibPasswordHasher
 from config import settings
-from noti_api.infrastructure.token_issuer import JwtTokenIssuer
-from noti_api.infrastructure.token_verifier import JwtTokenVerifier
+from noti_api.infrastructure.security.token_issuer import JwtTokenIssuer
+from noti_api.infrastructure.security.token_verifier import JwtTokenVerifier
 
 async def get_notification_service() -> NotificationService:
     return NotificationService(
