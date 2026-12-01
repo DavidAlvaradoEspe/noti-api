@@ -6,3 +6,15 @@ class PhoneNumberAlreadyExistsError(Exception):
 
 class EmailAlreadyExistsError(Exception):
     pass
+
+class InvalidCredentialsError(Exception):
+    pass
+
+class InvalidTokenError(Exception):
+    pass
+
+class UserNotFoundError(Exception):
+    pass
+
+class InactiveUserError(Exception):
+    pass

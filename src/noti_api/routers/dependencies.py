@@ -6,6 +6,9 @@ from noti_api.application.unit_of_work import UnitOfWork
 from noti_api.database.base import AsyncSessionLocal
 from noti_api.infrastructure.unit_of_work import SqlAlchemyUnitOfWork
 from noti_api.infrastructure.password_hasher import PwdlibPasswordHasher
+from config import settings
+from noti_api.infrastructure.token_issuer import JwtTokenIssuer
+from noti_api.infrastructure.token_verifier import JwtTokenVerifier
 
 async def get_notification_service() -> NotificationService:
     return NotificationService(
@@ -17,8 +20,16 @@ async def get_user_service() -> UserService:
     return UserService(
         uow_factory=get_unit_of_work,
         password_hasher=PwdlibPasswordHasher(),
+        token_issuer=JwtTokenIssuer(
+            secret_key=settings.secret_key.get_secret_value(),
+            algorithm=settings.algorithm,
+            expire_minutes=settings.access_token_expire_minutes,
+        ),
+        token_verifier=JwtTokenVerifier(
+            secret_key=settings.secret_key.get_secret_value(),
+            algorithm=settings.algorithm,
+        ),
     )
-
 
 def get_unit_of_work() -> UnitOfWork:
     return SqlAlchemyUnitOfWork(
