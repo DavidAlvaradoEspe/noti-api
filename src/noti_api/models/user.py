@@ -26,6 +26,10 @@ class User(Base):
         cascade="all, delete-orphan"
     )
 
+    @property
+    def password_hash(self) -> str:
+        return self._password_hash
+
     def set_password(self, plain_password: str) -> None:
         self._password_hash = hash_password(plain_password)
 

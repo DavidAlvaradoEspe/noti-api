@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from noti_api.application.errors import UsernameAlreadyExistsError, PhoneNumberAlreadyExistsError
 from noti_api.application.inputs import UpdateUserInput, NewUserData
-from noti_api.application.results import PublicUserResult, PrivateUserResult
+from noti_api.application.results import PublicUserResult, PrivateUserResult, UserCredentials
 from noti_api.models.user import User
 
 
@@ -139,3 +139,42 @@ class SqlAlchemyUserRepository:
         )
         result = await self.db.execute(query)
         return result.first() is not None
+
+    async def get_credentials_by_email(
+            self,
+            email: str,
+    ) -> UserCredentials | None:
+        query = select(User).where(
+            func.lower(User.email) == email.lower(),
+        )
+        result = await self.db.execute(query)
+        user = result.scalars().first()
+
+        if user is None:
+            return None
+
+        return UserCredentials(
+            id=user.id,
+            password_hash=user.password_hash,
+        )
+
+    async def get_private_by_id(
+            self,
+            user_id: UUID,
+    ) -> PrivateUserResult | None:
+        query = select(User).where(User.id == user_id)
+        result = await self.db.execute(query)
+        user = result.scalars().first()
+
+        if user is None:
+            return None
+
+        return PrivateUserResult(
+            id=user.id,
+            username=user.username,
+            first_name=user.first_name,
+            last_name=user.last_name,
+            email=user.email,
+            phone_number=user.phone_number,
+            is_active=user.is_active,
+        )

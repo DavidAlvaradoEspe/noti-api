@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
@@ -41,3 +41,8 @@ class PrivateUserResult:
     email: str
     phone_number: str
     is_active: bool
+
+@dataclass
+class UserCredentials:
+    id: UUID
+    password_hash: str = field(repr=False)
