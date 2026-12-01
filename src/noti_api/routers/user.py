@@ -2,15 +2,11 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from noti_api.application.errors import UsernameAlreadyExistsError, PhoneNumberAlreadyExistsError
 from noti_api.application.inputs import UpdateUserInput
 from noti_api.application.user_service import UserService
 from noti_api.core.auth import CurrentUser
-from noti_api.database.base import get_db
-from noti_api.models.user import User
 from noti_api.routers.dependencies import get_user_service
 from noti_api.schemas.user import UserPrivate, UserPublic, UserUpdate
 
