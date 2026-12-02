@@ -19,7 +19,6 @@ dependencies = [
     "spglib>=2.8.0",
     "sqlalchemy>=2.1.9",
     "sqlmodel>=0.0.50",
-    "uliweb-alembic>=0.6.9",
 ]
 
 [tool.fastapi]
@@ -32,4 +31,13 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "alembic>=1.20.1",
+    "httpx>=0.28.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
 ]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
+asyncio_default_test_loop_scope = "function"
