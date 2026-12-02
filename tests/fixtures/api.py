@@ -4,6 +4,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
+from sqlalchemy import URL
 
 from config import Settings, get_settings
 from noti_api.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
@@ -14,6 +15,7 @@ from noti_api.presentation.dependencies.services import get_unit_of_work_factory
 @pytest_asyncio.fixture
 async def api_client(
     uow_factory: Callable[[], SqlAlchemyUnitOfWork],
+    database_url: URL,
     monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncIterator[AsyncClient]:
     settings = Settings(
@@ -21,6 +23,7 @@ async def api_client(
         secret_key=SecretStr("fixed-secret-for-integration-tests-only"),
         algorithm="HS256",
         access_token_expire_minutes=30,
+        database_url=str(database_url),
     )
     monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings)
     monkeypatch.setitem(

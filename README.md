@@ -20,7 +20,11 @@ la raíz del proyecto: la ruta `./noti.db` depende del directorio actual.
    SECRET_KEY=reemplaza-este-texto-por-una-clave-aleatoria
    ALGORITHM=HS256
    ACCESS_TOKEN_EXPIRE_MINUTES=30
+   DATABASE_URL=sqlite+aiosqlite:///./noti.db
    ```
+
+   La API y Alembic requieren `SECRET_KEY` y `DATABASE_URL`. Puedes definirlas
+   en `.env` o en el entorno del proceso.
 
    Puedes generar una clave con este comando; guarda su resultado en `.env`:
 
