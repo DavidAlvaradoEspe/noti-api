@@ -1,24 +1,39 @@
+from collections.abc import Callable
+from functools import partial
+from typing import Annotated
+
+from fastapi import Depends
+
+from config import Settings, get_settings
 from noti_api.application.notifications.service import NotificationService
+from noti_api.application.unit_of_work import UnitOfWork
 from noti_api.application.users.service import UserService
 from noti_api.infrastructure.channels.factory import ChannelFactory
-
-from noti_api.application.unit_of_work import UnitOfWork
 from noti_api.infrastructure.persistence.database.base import AsyncSessionLocal
 from noti_api.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
 from noti_api.infrastructure.security.password_hasher import PwdlibPasswordHasher
-from config import settings
 from noti_api.infrastructure.security.token_issuer import JwtTokenIssuer
 from noti_api.infrastructure.security.token_verifier import JwtTokenVerifier
 
-async def get_notification_service() -> NotificationService:
+
+def get_unit_of_work_factory() -> Callable[[], UnitOfWork]:
+    return partial(SqlAlchemyUnitOfWork, session_factory=AsyncSessionLocal)
+
+
+async def get_notification_service(
+    uow_factory: Annotated[Callable[[], UnitOfWork], Depends(get_unit_of_work_factory)],
+) -> NotificationService:
     return NotificationService(
-        uow_factory=get_unit_of_work,
+        uow_factory=uow_factory,
         channel_selector=ChannelFactory.get_channel,
     )
 
-async def get_user_service() -> UserService:
+async def get_user_service(
+    uow_factory: Annotated[Callable[[], UnitOfWork], Depends(get_unit_of_work_factory)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> UserService:
     return UserService(
-        uow_factory=get_unit_of_work,
+        uow_factory=uow_factory,
         password_hasher=PwdlibPasswordHasher(),
         token_issuer=JwtTokenIssuer(
             secret_key=settings.secret_key.get_secret_value(),
@@ -29,9 +44,4 @@ async def get_user_service() -> UserService:
             secret_key=settings.secret_key.get_secret_value(),
             algorithm=settings.algorithm,
         ),
-    )
-
-def get_unit_of_work() -> UnitOfWork:
-    return SqlAlchemyUnitOfWork(
-        session_factory=AsyncSessionLocal,
     )

@@ -15,3 +15,14 @@ def make_new_user_data(
         phone_number=phone_number,
         password_hash="hash-de-prueba",
     )
+
+
+def make_registration_payload() -> dict[str, str]:
+    return {
+        "username": "usuario_test",
+        "first_name": "Ana",
+        "last_name": "Perez",
+        "email": "ana@example.com",
+        "phone_number": "+593999000111",
+        "password": "contrasena-de-prueba",
+    }

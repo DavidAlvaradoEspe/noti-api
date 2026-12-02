@@ -1,3 +1,5 @@
+from functools import cache
+
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -13,4 +15,6 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
 
 
-settings = Settings()  # type: ignore[call-arg] # Loaded from .env file
+@cache
+def get_settings() -> Settings:
+    return Settings()  # type: ignore[call-arg] # Loaded from .env file

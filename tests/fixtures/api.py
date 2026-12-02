@@ -1,0 +1,33 @@
+from collections.abc import AsyncIterator, Callable
+
+import pytest
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
+
+from config import Settings, get_settings
+from noti_api.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
+from noti_api.main import app
+from noti_api.presentation.dependencies.services import get_unit_of_work_factory
+
+
+@pytest_asyncio.fixture
+async def api_client(
+    uow_factory: Callable[[], SqlAlchemyUnitOfWork],
+    monkeypatch: pytest.MonkeyPatch,
+) -> AsyncIterator[AsyncClient]:
+    settings = Settings(
+        _env_file=None,
+        secret_key=SecretStr("fixed-secret-for-integration-tests-only"),
+        algorithm="HS256",
+        access_token_expire_minutes=30,
+    )
+    monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings)
+    monkeypatch.setitem(
+        app.dependency_overrides, get_unit_of_work_factory, lambda: uow_factory
+    )
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        yield client
