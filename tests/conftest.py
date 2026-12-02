@@ -17,7 +17,11 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-pytest_plugins = ["tests.fixtures.api", "tests.fixtures.users"]
+pytest_plugins = [
+    "tests.fixtures.api",
+    "tests.fixtures.notifications",
+    "tests.fixtures.users",
+]
 
 @pytest.fixture
 def database_path(
