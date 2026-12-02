@@ -17,12 +17,17 @@ def make_new_user_data(
     )
 
 
-def make_registration_payload() -> dict[str, str]:
+def make_registration_payload(
+    *,
+    username: str = "usuario_test",
+    email: str = "ana@example.com",
+    phone_number: str = "+593999000111",
+) -> dict[str, str]:
     return {
-        "username": "usuario_test",
+        "username": username,
         "first_name": "Ana",
         "last_name": "Perez",
-        "email": "ana@example.com",
-        "phone_number": "+593999000111",
+        "email": email,
+        "phone_number": phone_number,
         "password": "contrasena-de-prueba",
     }
