@@ -6,6 +6,7 @@ class ChannelType(str, Enum):
     SMS = "SMS"
     PUSH = "PUSH"
 
+
 class DeliveryStatus(str, Enum):
     PENDING = "PENDING"
     SENT = "SENT"

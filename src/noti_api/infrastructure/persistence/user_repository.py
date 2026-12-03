@@ -1,21 +1,26 @@
-from uuid import UUID
 import sqlite3
+from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from noti_api.application.users.errors import (
     EmailAlreadyExistsError,
-    UsernameAlreadyExistsError,
     PhoneNumberAlreadyExistsError,
+    UsernameAlreadyExistsError,
 )
-from noti_api.application.users.inputs import UpdateUserInput, NewUserData
-from noti_api.application.users.results import PublicUserResult, PrivateUserResult, UserCredentials
-from noti_api.infrastructure.persistence.models.user import User
+from noti_api.application.users.inputs import NewUserData, UpdateUserInput
 from noti_api.application.users.normalization import (
     normalize_user_identifier,
 )
+from noti_api.application.users.results import (
+    PrivateUserResult,
+    PublicUserResult,
+    UserCredentials,
+)
+from noti_api.infrastructure.persistence.models.user import User
+
 
 class SqlAlchemyUserRepository:
     def __init__(self, db: AsyncSession):
@@ -26,7 +31,10 @@ class SqlAlchemyUserRepository:
             await self.db.flush()
         except IntegrityError as exc:
             original = exc.orig
-            if getattr(original, "sqlite_errorcode", None) != sqlite3.SQLITE_CONSTRAINT_UNIQUE:
+            if (
+                getattr(original, "sqlite_errorcode", None)
+                != sqlite3.SQLITE_CONSTRAINT_UNIQUE
+            ):
                 raise
 
             errors = {
@@ -41,23 +49,15 @@ class SqlAlchemyUserRepository:
                 raise
             raise error_type() from exc
 
-    async def get_user(
-            self,
-            user_id: UUID
-    ) -> PublicUserResult | None:
+    async def get_user(self, user_id: UUID) -> PublicUserResult | None:
         result = await self.db.execute(select(User).where(User.id == user_id))
         user = result.scalars().first()
         if not user:
             return None
-        return PublicUserResult(
-            id=user.id,
-            username=user.username
-        )
+        return PublicUserResult(id=user.id, username=user.username)
 
     async def update_user(
-            self,
-            user_id: UUID,
-            user_update: UpdateUserInput
+        self, user_id: UUID, user_update: UpdateUserInput
     ) -> PrivateUserResult | None:
 
         result = await self.db.execute(select(User).where(User.id == user_id))
@@ -87,16 +87,13 @@ class SqlAlchemyUserRepository:
             is_active=user.is_active,
         )
 
-
-    async def deactivate_user(
-            self,
-            user_id: UUID
-    ) -> bool:
+    async def deactivate_user(self, user_id: UUID) -> bool:
         result = await self.db.execute(
             select(User).where(
                 User.id == user_id,
                 User.is_active.is_(True),
-            ))
+            )
+        )
         user = result.scalars().first()
         if not user:
             return False
@@ -167,8 +164,8 @@ class SqlAlchemyUserRepository:
         return result.first() is not None
 
     async def get_credentials_by_email(
-            self,
-            email: str,
+        self,
+        email: str,
     ) -> UserCredentials | None:
         query = select(User).where(
             User.email_key == normalize_user_identifier(email),
@@ -186,8 +183,8 @@ class SqlAlchemyUserRepository:
         )
 
     async def get_private_by_id(
-            self,
-            user_id: UUID,
+        self,
+        user_id: UUID,
     ) -> PrivateUserResult | None:
         query = select(User).where(User.id == user_id)
         result = await self.db.execute(query)

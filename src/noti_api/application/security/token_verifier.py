@@ -3,5 +3,4 @@ from uuid import UUID
 
 
 class TokenVerifier(Protocol):
-    def verify(self, token: str) -> UUID | None:
-        ...
+    def verify(self, token: str) -> UUID | None: ...

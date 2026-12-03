@@ -1,15 +1,17 @@
-from typing import Self
 from types import TracebackType
+from typing import Self
+
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from noti_api.application.notifications.repository import NotificationRepository
+from noti_api.application.users.repository import UserRepository
 from noti_api.infrastructure.persistence.notification_repository import (
     SqlAlchemyNotificationRepository,
 )
-from noti_api.application.users.repository import UserRepository
 from noti_api.infrastructure.persistence.user_repository import (
     SqlAlchemyUserRepository,
 )
+
 
 class SqlAlchemyUnitOfWork:
     def __init__(
@@ -23,17 +25,15 @@ class SqlAlchemyUnitOfWork:
 
     async def __aenter__(self) -> Self:
         self._session = self._session_factory()
-        self.notifications = SqlAlchemyNotificationRepository(
-            self._session
-        )
+        self.notifications = SqlAlchemyNotificationRepository(self._session)
         self.users = SqlAlchemyUserRepository(self._session)
         return self
 
     async def __aexit__(
-            self,
-            exc_type: type[BaseException] | None,
-            exc_value: BaseException | None,
-            traceback: TracebackType | None,
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
     ) -> None:
         try:
             await self.rollback()

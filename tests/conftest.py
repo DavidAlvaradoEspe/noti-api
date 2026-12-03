@@ -1,15 +1,12 @@
-from pathlib import Path
-from sqlalchemy import URL
-import pytest
-from alembic import command
-from shutil import copyfile
-from alembic.config import Config
 from collections.abc import AsyncIterator, Callable
+from pathlib import Path
+from shutil import copyfile
 
-from noti_api.infrastructure.persistence.unit_of_work import (
-    SqlAlchemyUnitOfWork,
-)
+import pytest
 import pytest_asyncio
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import URL
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -17,11 +14,16 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from noti_api.infrastructure.persistence.unit_of_work import (
+    SqlAlchemyUnitOfWork,
+)
+
 pytest_plugins = [
     "tests.fixtures.api",
     "tests.fixtures.notifications",
     "tests.fixtures.users",
 ]
+
 
 @pytest.fixture
 def database_path(
@@ -32,6 +34,7 @@ def database_path(
     copyfile(database_template, test_database_path)
     return test_database_path
 
+
 @pytest.fixture
 def database_url(database_path: Path) -> URL:
     return URL.create(
@@ -39,11 +42,10 @@ def database_url(database_path: Path) -> URL:
         database=str(database_path),
     )
 
+
 @pytest.fixture(scope="session")
 def database_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    template_path = (
-        tmp_path_factory.mktemp("database_template") / "template.db"
-    )
+    template_path = tmp_path_factory.mktemp("database_template") / "template.db"
     template_url = URL.create(
         drivername="sqlite+aiosqlite",
         database=str(template_path),
@@ -65,6 +67,7 @@ def database_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     command.upgrade(config, "head")
     return template_path
 
+
 @pytest_asyncio.fixture
 async def database_engine(
     database_url: URL,
@@ -75,6 +78,7 @@ async def database_engine(
     finally:
         await engine.dispose()
 
+
 @pytest.fixture
 def session_factory(
     database_engine: AsyncEngine,
@@ -83,6 +87,7 @@ def session_factory(
         bind=database_engine,
         expire_on_commit=False,
     )
+
 
 @pytest.fixture
 def uow_factory(

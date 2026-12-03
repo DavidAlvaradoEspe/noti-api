@@ -49,9 +49,7 @@ async def test_existing_token_loses_access_after_account_deactivation(
     register_and_login: RegisterAndLogin,
 ) -> None:
     user = await register_and_login(make_registration_payload())
-    deactivated = await api_client.delete(
-        f"/v1/users/{user.id}", headers=user.headers
-    )
+    deactivated = await api_client.delete(f"/v1/users/{user.id}", headers=user.headers)
     assert deactivated.status_code == 204
 
     profile = await api_client.get("/v1/users/me", headers=user.headers)

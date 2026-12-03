@@ -28,6 +28,7 @@ async def get_notification_service(
         channel_selector=ChannelFactory.get_channel,
     )
 
+
 async def get_user_service(
     uow_factory: Annotated[Callable[[], UnitOfWork], Depends(get_unit_of_work_factory)],
     settings: Annotated[Settings, Depends(get_settings)],

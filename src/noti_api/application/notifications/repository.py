@@ -7,12 +7,7 @@ from noti_api.application.notifications.types import DeliveryStatus
 
 
 class NotificationRepository(Protocol):
-    async def soft_delete(
-        self,
-        notification_id: UUID,
-        user_id: UUID
-    ) -> bool:
-        ...
+    async def soft_delete(self, notification_id: UUID, user_id: UUID) -> bool: ...
 
     async def update_notification(
         self,
@@ -20,29 +15,24 @@ class NotificationRepository(Protocol):
         user_id: UUID,
         title: str | None,
         content: str | None,
-    ) -> NotificationResult | None:
-        ...
+    ) -> NotificationResult | None: ...
 
     async def list_notifications(
         self,
         user_id: UUID,
         limit: int,
         offset: int,
-    ) -> tuple[int, list[NotificationResult]]:
-        ...
+    ) -> tuple[int, list[NotificationResult]]: ...
 
     async def create_pending(
-            self,
-            data: CreateNotificationInput,
-            user_id: UUID,
-    ) -> NotificationResult:
-        ...
+        self,
+        data: CreateNotificationInput,
+        user_id: UUID,
+    ) -> NotificationResult: ...
 
     async def complete_creation(
-            self,
-            notification_id: UUID,
-            user_id: UUID,
-            delivery_statuses: dict[UUID, DeliveryStatus],
-    ) -> NotificationResult:
-        ...
-
+        self,
+        notification_id: UUID,
+        user_id: UUID,
+        delivery_statuses: dict[UUID, DeliveryStatus],
+    ) -> NotificationResult: ...

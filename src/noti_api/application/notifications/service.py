@@ -1,24 +1,24 @@
-from noti_api.application.notifications.inputs import CreateNotificationInput
-
-from uuid import UUID
-from noti_api.application.notifications.results import NotificationResult
 import logging
-
 from collections.abc import Callable
+from uuid import UUID
 
 from noti_api.application.notifications.channels import Channel, ChannelDeliveryError
+from noti_api.application.notifications.inputs import CreateNotificationInput
+from noti_api.application.notifications.results import NotificationResult
 from noti_api.application.notifications.types import ChannelType, DeliveryStatus
 from noti_api.application.unit_of_work import UnitOfWork
 
 logger = logging.getLogger(__name__)
 
+
 class NotificationService:
     """Service responsible for orchestrating notification creation and delivery."""
 
-    def __init__(self,
-                 uow_factory: Callable[[], UnitOfWork],
-                 channel_selector: Callable[[ChannelType], Channel],
-                 ):
+    def __init__(
+        self,
+        uow_factory: Callable[[], UnitOfWork],
+        channel_selector: Callable[[ChannelType], Channel],
+    ):
         self.uow_factory = uow_factory
         self.channel_selector = channel_selector
 
@@ -70,11 +70,11 @@ class NotificationService:
             return deleted
 
     async def update_notification(
-            self,
-            notification_id: UUID,
-            user_id: UUID,
-            title: str | None,
-            content: str | None,
+        self,
+        notification_id: UUID,
+        user_id: UUID,
+        title: str | None,
+        content: str | None,
     ) -> NotificationResult | None:
         async with self.uow_factory() as work:
             result = await work.notifications.update_notification(
@@ -88,10 +88,10 @@ class NotificationService:
             return result
 
     async def list_notifications(
-            self,
-            user_id: UUID,
-            limit: int,
-            offset: int,
+        self,
+        user_id: UUID,
+        limit: int,
+        offset: int,
     ) -> tuple[int, list[NotificationResult]]:
         async with self.uow_factory() as work:
             return await work.notifications.list_notifications(

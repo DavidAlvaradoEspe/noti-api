@@ -1,5 +1,5 @@
-from datetime import UTC, datetime
 import re
+from datetime import UTC, datetime
 
 from noti_api.application.notifications.channels import Channel, ChannelDeliveryError
 

@@ -1,10 +1,9 @@
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 
 from noti_api.application.notifications.channels import Channel, ChannelDeliveryError
 
 
 class SMSChannel(Channel):
-
     async def send_notification(
         self, title: str, content: str, destination: str
     ) -> None:

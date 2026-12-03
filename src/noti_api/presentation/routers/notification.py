@@ -4,24 +4,23 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from noti_api.application.notifications.inputs import CreateNotificationInput
+from noti_api.application.notifications.service import NotificationService
 from noti_api.presentation.dependencies.auth import CurrentUser
+from noti_api.presentation.dependencies.services import get_notification_service
 from noti_api.presentation.schemas.common import PaginatedResponse
 from noti_api.presentation.schemas.notification import (
     NotificationCreate,
     NotificationResponse,
     NotificationUpdate,
 )
-from noti_api.application.notifications.service import NotificationService
-from noti_api.presentation.dependencies.services import get_notification_service
+
 router = APIRouter()
 
 
 @router.get("", response_model=PaginatedResponse[NotificationResponse])
 async def get_my_notifications(
     current_user: CurrentUser,
-    service: Annotated[
-        NotificationService, Depends(get_notification_service)
-    ],
+    service: Annotated[NotificationService, Depends(get_notification_service)],
     limit: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 20,
     offset: Annotated[int, Query(ge=0, description="Items to skip")] = 0,
 ):
@@ -47,9 +46,7 @@ async def get_my_notifications(
 async def create_notification(
     data: NotificationCreate,
     current_user: CurrentUser,
-    service: Annotated[
-        NotificationService, Depends(get_notification_service)
-    ],
+    service: Annotated[NotificationService, Depends(get_notification_service)],
 ):
     input_data = CreateNotificationInput(
         title=data.title,
@@ -65,9 +62,7 @@ async def update_notification(
     notification_id: UUID,
     data: NotificationUpdate,
     current_user: CurrentUser,
-    service: Annotated[
-        NotificationService, Depends(get_notification_service)
-    ],
+    service: Annotated[NotificationService, Depends(get_notification_service)],
 ):
     notification = await service.update_notification(
         notification_id=notification_id,
@@ -89,9 +84,7 @@ async def update_notification(
 async def delete_notification(
     notification_id: UUID,
     current_user: CurrentUser,
-    service: Annotated[
-        NotificationService, Depends(get_notification_service)
-    ],
+    service: Annotated[NotificationService, Depends(get_notification_service)],
 ):
     success = await service.delete_notification(notification_id, current_user.id)
 

@@ -5,11 +5,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from noti_api.application.notifications.inputs import CreateNotificationInput
+from noti_api.application.notifications.results import (
+    NotificationCreatorResult,
+    NotificationDeliveryResult,
+    NotificationResult,
+)
 from noti_api.application.notifications.types import DeliveryStatus
 from noti_api.infrastructure.persistence.database.pagination import paginate
 from noti_api.infrastructure.persistence.models.notification import Notification
-from noti_api.application.notifications.results import NotificationCreatorResult, NotificationDeliveryResult, NotificationResult
-from noti_api.infrastructure.persistence.models.notification_delivery import NotificationDelivery
+from noti_api.infrastructure.persistence.models.notification_delivery import (
+    NotificationDelivery,
+)
 
 
 class SqlAlchemyNotificationRepository:
@@ -39,9 +45,7 @@ class SqlAlchemyNotificationRepository:
             ],
         )
 
-    async def soft_delete(
-            self, notification_id: UUID, user_id: UUID
-    ) -> bool:
+    async def soft_delete(self, notification_id: UUID, user_id: UUID) -> bool:
         query = select(Notification).where(
             Notification.id == notification_id,
             Notification.created_by_id == user_id,
@@ -58,11 +62,11 @@ class SqlAlchemyNotificationRepository:
         return True
 
     async def update_notification(
-            self,
-            notification_id: UUID,
-            user_id: UUID,
-            title: str | None,
-            content: str | None,
+        self,
+        notification_id: UUID,
+        user_id: UUID,
+        title: str | None,
+        content: str | None,
     ) -> NotificationResult | None:
         query = (
             select(Notification)
@@ -94,13 +98,8 @@ class SqlAlchemyNotificationRepository:
         await self.db.refresh(notification, ["created_by", "deliveries", "updated_at"])
         return self._to_result(notification)
 
-
-
     async def list_notifications(
-            self,
-            user_id: UUID,
-            limit: int,
-            offset: int
+        self, user_id: UUID, limit: int, offset: int
     ) -> tuple[int, list[NotificationResult]]:
         query = (
             select(Notification)
@@ -115,18 +114,17 @@ class SqlAlchemyNotificationRepository:
             .order_by(Notification.created_at.desc())
         )
 
-        total, notifications = await paginate(self.db, query, limit=limit, offset=offset)
+        total, notifications = await paginate(
+            self.db, query, limit=limit, offset=offset
+        )
 
-        items = [
-            self._to_result(notification)
-            for notification in notifications
-        ]
+        items = [self._to_result(notification) for notification in notifications]
         return total, items
 
     async def create_pending(
-            self,
-            data: CreateNotificationInput,
-            user_id: UUID,
+        self,
+        data: CreateNotificationInput,
+        user_id: UUID,
     ) -> NotificationResult:
         # 1. Create and stage the main notification
         notification = Notification(
@@ -152,10 +150,10 @@ class SqlAlchemyNotificationRepository:
         return self._to_result(notification)
 
     async def complete_creation(
-            self,
-            notification_id: UUID,
-            user_id: UUID,
-            delivery_statuses: dict[UUID, DeliveryStatus],
+        self,
+        notification_id: UUID,
+        user_id: UUID,
+        delivery_statuses: dict[UUID, DeliveryStatus],
     ) -> NotificationResult:
         query = (
             select(Notification)

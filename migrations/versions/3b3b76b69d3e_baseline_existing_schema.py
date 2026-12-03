@@ -5,17 +5,17 @@ Revises:
 Create Date: 2026-12-01 13:57:11.665680
 
 """
-from typing import Sequence, Union
 
-from alembic import op
+from collections.abc import Sequence
+
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = '3b3b76b69d3e'
-down_revision: Union[str, Sequence[str], None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+revision: str = "3b3b76b69d3e"
+down_revision: str | Sequence[str] | None = None
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -86,7 +86,7 @@ def downgrade() -> None:
     op.drop_index(
         "ix_notification_delivery_notification_id",
         table_name="notification_delivery",
-        )
+    )
     op.drop_table("notification_delivery")
 
     op.drop_index(

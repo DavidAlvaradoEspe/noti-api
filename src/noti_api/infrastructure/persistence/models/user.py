@@ -1,10 +1,11 @@
 import uuid
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from noti_api.infrastructure.persistence.database.base import Base
-from typing import TYPE_CHECKING
+
 if TYPE_CHECKING:
     from noti_api.infrastructure.persistence.models.notification import Notification
 
@@ -27,14 +28,12 @@ class User(Base):
         nullable=False,
         unique=True,
     )
-    _password_hash: Mapped[str] = mapped_column("password_hash",String(255))
+    _password_hash: Mapped[str] = mapped_column("password_hash", String(255))
     phone_number: Mapped[str] = mapped_column(String(255), unique=True)
     is_active: Mapped[bool] = mapped_column(Boolean)
-    notifications: Mapped[list["Notification"]] = relationship(
-        back_populates="created_by",
-        cascade="all, delete-orphan"
+    notifications: Mapped[list[Notification]] = relationship(
+        back_populates="created_by", cascade="all, delete-orphan"
     )
-
 
     @property
     def password_hash(self) -> str:

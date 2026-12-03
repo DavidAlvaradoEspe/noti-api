@@ -1,6 +1,6 @@
+import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
-import uuid
 
 from sqlalchemy import DateTime, ForeignKey, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -9,9 +9,10 @@ from noti_api.application.notifications.types import ChannelType
 from noti_api.infrastructure.persistence.database.base import Base
 
 if TYPE_CHECKING:
+    from noti_api.infrastructure.persistence.models.notification_delivery import (
+        NotificationDelivery,
+    )
     from noti_api.infrastructure.persistence.models.user import User
-    from noti_api.infrastructure.persistence.models.notification_delivery import NotificationDelivery
-
 
 
 class Notification(Base):
@@ -27,8 +28,8 @@ class Notification(Base):
         nullable=False,
         index=True,
     )
-    created_by: Mapped["User"] = relationship(back_populates="notifications")
-    deliveries: Mapped[list["NotificationDelivery"]] = relationship(
+    created_by: Mapped[User] = relationship(back_populates="notifications")
+    deliveries: Mapped[list[NotificationDelivery]] = relationship(
         back_populates="notification",
         cascade="all, delete-orphan",
     )

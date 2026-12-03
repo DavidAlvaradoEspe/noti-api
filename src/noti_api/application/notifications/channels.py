@@ -6,7 +6,8 @@ class ChannelDeliveryError(Exception):
 
 
 class Channel(ABC):
-
     @abstractmethod
-    async def send_notification(self, title: str, content: str, destination: str) -> None:
+    async def send_notification(
+        self, title: str, content: str, destination: str
+    ) -> None:
         pass

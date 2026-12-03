@@ -13,16 +13,25 @@ from tests.factories.users import make_new_user_data, make_registration_payload
     ("field", "original_value", "duplicate_value", "expected_detail"),
     [
         pytest.param(
-            "username", "CaféUser", "CAFE\u0301USER", "Username already exists",
+            "username",
+            "CaféUser",
+            "CAFE\u0301USER",
+            "Username already exists",
             id="username-unicode",
         ),
         pytest.param(
-            "email", "straße@example.com", "STRASSE@example.com",
-            "Email already registered", id="email-unicode",
+            "email",
+            "straße@example.com",
+            "STRASSE@example.com",
+            "Email already registered",
+            id="email-unicode",
         ),
         pytest.param(
-            "phone_number", "+593999000111", "+593999000111",
-            "Phone number already registered", id="phone",
+            "phone_number",
+            "+593999000111",
+            "+593999000111",
+            "Phone number already registered",
+            id="phone",
         ),
     ],
 )
