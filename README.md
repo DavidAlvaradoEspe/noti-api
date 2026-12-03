@@ -150,6 +150,14 @@ uv run --locked pytest -q
 La suite cubre transacciones, autenticación, duplicados, permisos y entregas.
 Cada test usa su propia copia de una base SQLite temporal migrada por Alembic.
 
+Para verificar estilo, formato y activar los hooks locales antes de cada commit:
+
+```sh
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked pre-commit install
+```
+
 ## Organización
 
 ```text
