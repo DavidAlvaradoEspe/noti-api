@@ -32,7 +32,8 @@ class PushChannel(Channel):
 
         # 3. Record/log the delivery status with timestamp
         timestamp = datetime.now(UTC).isoformat()
-        payload_json = json.dumps(payload)
+        logged_payload = {**payload, "to": "[REDACTED]"}
+        payload_json = json.dumps(logged_payload)
         print(
             f"[{timestamp}] [PUSH SENT] Token: {destination[:12]}... | "
             f"Payload: {payload_json}"
