@@ -15,13 +15,13 @@ class NotificationDelivery(Base):
     __tablename__ = "notification_delivery"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid7)
-    destination: Mapped[str] = mapped_column(String(100), nullable=False)
+    destination: Mapped[str] = mapped_column(String(512), nullable=False)
     delivery_status: Mapped[DeliveryStatus] = mapped_column(
         Enum(
             DeliveryStatus,
             native_enum=False,
             create_constraint=False,
-            length=7,
+            length=32,
         ),
         nullable=False,
         default=DeliveryStatus.PENDING,

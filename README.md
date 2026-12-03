@@ -132,6 +132,7 @@ El historial actual contiene:
 - `3b3b76b69d3e`: esquema original.
 - `671a3c92fa93`: claves Unicode, llenado de registros existentes y unicidad.
 - `c48f62a0917d`: retirada de unicidad redundante en los valores originales.
+- `5f2422d3d16e`: tabla `"user"` renombrada a `users`, constraints alineadas a la convención `_uniq`/`_pkey` y ampliación de columnas en `notification` y `notification_delivery`.
 
 Antes de una migración sobre una base con datos, detén la API, crea un respaldo
 con `pg_dump` (o snapshot de RDS) y comprueba la revisión sobre una copia.

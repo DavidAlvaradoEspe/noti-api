@@ -22,10 +22,9 @@ from noti_api.infrastructure.persistence.models.user import User
 
 _PG_UNIQUE_VIOLATION_SQLSTATE = "23505"
 _UNIQUE_CONSTRAINT_ERRORS: dict[str, type[Exception]] = {
-    "uq_user_username_key": UsernameAlreadyExistsError,
-    "uq_user_email_key": EmailAlreadyExistsError,
-    "user_phone_number_key": PhoneNumberAlreadyExistsError,
-    "uq_user_phone_number": PhoneNumberAlreadyExistsError,
+    "users_username_key_uniq": UsernameAlreadyExistsError,
+    "users_email_key_uniq": EmailAlreadyExistsError,
+    "users_phone_number_uniq": PhoneNumberAlreadyExistsError,
 }
 
 

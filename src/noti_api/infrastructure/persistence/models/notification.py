@@ -20,19 +20,19 @@ class Notification(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid7)
     title: Mapped[str] = mapped_column(String(100), nullable=False)
-    content: Mapped[str] = mapped_column(String(500), nullable=False)
+    content: Mapped[str] = mapped_column(String(1000), nullable=False)
     channel: Mapped[ChannelType] = mapped_column(
         Enum(
             ChannelType,
             native_enum=False,
             create_constraint=False,
-            length=5,
+            length=32,
         ),
         nullable=False,
     )
 
     created_by_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("user.id"),
+        ForeignKey("users.id"),
         nullable=False,
         index=True,
     )

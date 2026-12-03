@@ -96,3 +96,27 @@ async def test_delivery_continues_after_failure_and_persists_both_statuses(
         delivery["destination"]: delivery["delivery_status"]
         for delivery in items[0]["deliveries"]
     } == {failed_destination: "FAILED", sent_destination: "SENT"}
+
+
+@pytest.mark.asyncio
+async def test_notification_persists_max_content_and_long_destination(
+    api_client: AsyncClient,
+    register_and_login: RegisterAndLogin,
+) -> None:
+    owner = await register_and_login(make_registration_payload())
+    long_content = "x" * 1000
+    long_destination = f"fcm-token-{'a' * 250}"
+    payload = {
+        **make_notification_payload(destinations=[long_destination]),
+        "content": long_content,
+        "channel": "PUSH",
+    }
+
+    created = await api_client.post(
+        "/v1/notifications", headers=owner.headers, json=payload
+    )
+
+    assert created.status_code == 201
+    body = created.json()
+    assert body["content"] == long_content
+    assert [d["destination"] for d in body["deliveries"]] == [long_destination]
