@@ -48,13 +48,10 @@ def get_channel_selector(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> Callable[[ChannelType], Channel]:
     def select_channel(channel_type: ChannelType) -> Channel:
-        if channel_type is ChannelType.EMAIL and settings.email_provider == "ses":
+        if channel_type is ChannelType.EMAIL:
             ses_client = getattr(request.app.state, "ses_client", None)
-            if ses_client is None or settings.ses_from_email is None:
-                raise RuntimeError(
-                    "Amazon SES email provider is enabled, but SES client or "
-                    "SES_FROM_EMAIL is not configured."
-                )
+            if ses_client is None:
+                raise RuntimeError("Amazon SES client is not initialized.")
             return SesEmailChannel(
                 client=ses_client,
                 from_email=settings.ses_from_email,

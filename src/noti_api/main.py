@@ -27,22 +27,17 @@ async def lifespan(app: FastAPI):
         if settings.hibp_enabled
         else None
     )
-    ses_client = (
-        create_ses_client(
-            region_name=settings.aws_region,
-            profile_name=settings.aws_profile,
-            timeout_seconds=settings.ses_timeout_seconds,
-        )
-        if settings.email_provider == "ses"
-        else None
+    ses_client = create_ses_client(
+        region_name=settings.aws_region,
+        profile_name=settings.aws_profile,
+        timeout_seconds=settings.ses_timeout_seconds,
     )
     app.state.hibp_client = hibp_client
     app.state.ses_client = ses_client
     try:
         yield
     finally:
-        if ses_client is not None:
-            ses_client.close()
+        ses_client.close()
         if hibp_client is not None:
             await hibp_client.aclose()
         await engine.dispose()

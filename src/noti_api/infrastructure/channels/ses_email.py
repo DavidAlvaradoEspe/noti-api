@@ -1,6 +1,7 @@
 import asyncio
 import html
 import logging
+import re
 from typing import Any
 
 import boto3
@@ -8,9 +9,11 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
 from noti_api.application.notifications.channels import Channel, ChannelDeliveryError
-from noti_api.infrastructure.channels.email import EMAIL_REGEX
 
 logger = logging.getLogger(__name__)
+
+# Standard RFC 5322 regex approximation for basic email validation
+EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
 
 
 def create_ses_client(

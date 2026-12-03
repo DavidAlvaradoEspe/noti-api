@@ -1,16 +1,14 @@
 from noti_api.application.notifications.channels import Channel
 from noti_api.application.notifications.types import ChannelType
-from noti_api.infrastructure.channels.email import EmailChannel
 from noti_api.infrastructure.channels.push import PushChannel
 from noti_api.infrastructure.channels.sms import SMSChannel
 
 
 class ChannelFactory:
-    """Factory to retrieve the appropriate Channel instance based on ChannelType."""
+    """Factory to retrieve stateless Channel implementations by ChannelType."""
 
     _channels: dict[ChannelType, type[Channel]] = {
         ChannelType.SMS: SMSChannel,
-        ChannelType.EMAIL: EmailChannel,
         ChannelType.PUSH: PushChannel,
     }
 

@@ -72,6 +72,9 @@ services:
       HIBP_ENABLED: "${HIBP_ENABLED:-true}"
       HIBP_BASE_URL: "${HIBP_BASE_URL:-https://api.pwnedpasswords.com/range}"
       HIBP_TIMEOUT_SECONDS: "${HIBP_TIMEOUT_SECONDS:-2.0}"
+      AWS_REGION: "${AWS_REGION:-us-east-1}"
+      SES_FROM_EMAIL: "${SES_FROM_EMAIL:?}"
+      SES_TIMEOUT_SECONDS: "${SES_TIMEOUT_SECONDS:-5.0}"
 
 volumes:
   postgres-data:

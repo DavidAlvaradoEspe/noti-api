@@ -11,7 +11,6 @@ from pydantic_settings import SettingsConfigDict
 from config import Settings
 from noti_api.application.notifications.channels import ChannelDeliveryError
 from noti_api.application.notifications.types import ChannelType
-from noti_api.infrastructure.channels.email import EmailChannel
 from noti_api.infrastructure.channels.ses_email import SesEmailChannel
 from noti_api.infrastructure.channels.sms import SMSChannel
 from noti_api.presentation.dependencies.services import get_channel_selector
@@ -206,41 +205,40 @@ def test_settings_validates_ses_from_email_and_normalizes_blank_profile() -> Non
         "database_url": "postgresql+asyncpg://noti:noti@127.0.0.1:5432/noti",
     }
 
-    with pytest.raises(ValidationError, match="SES_FROM_EMAIL"):
-        _IsolatedSettings(**base, email_provider="ses")
+    with pytest.raises(ValidationError):
+        _IsolatedSettings(**base)
 
     with pytest.raises(ValidationError, match="SES_FROM_EMAIL"):
-        _IsolatedSettings(**base, email_provider="ses", ses_from_email="invalid")
+        _IsolatedSettings(**base, ses_from_email="invalid")
 
     valid = _IsolatedSettings(
         **base,
-        email_provider="ses",
         aws_profile="   ",
-        ses_from_email="noreply@mysitepage.me",
+        ses_from_email="  noreply@mysitepage.me  ",
     )
     assert valid.aws_profile is None
     assert valid.ses_from_email == "noreply@mysitepage.me"
 
 
-def test_channel_selector_switches_email_channel_by_provider() -> None:
+def test_channel_selector_uses_ses_for_email_and_requires_initialized_client() -> None:
     base = {
         "secret_key": SecretStr("unit-test-secret"),
         "database_url": "postgresql+asyncpg://noti:noti@127.0.0.1:5432/noti",
+        "ses_from_email": "noreply@mysitepage.me",
     }
     fake_client = _make_stubbed_ses_client()
     fake_request = SimpleNamespace(
         app=SimpleNamespace(state=SimpleNamespace(ses_client=fake_client))
     )
 
-    ses_settings = _IsolatedSettings(
-        **base,
-        email_provider="ses",
-        ses_from_email="noreply@mysitepage.me",
-    )
-    ses_selector = get_channel_selector(fake_request, ses_settings)  # type: ignore[arg-type]
-    assert isinstance(ses_selector(ChannelType.EMAIL), SesEmailChannel)
-    assert isinstance(ses_selector(ChannelType.SMS), SMSChannel)
+    settings = _IsolatedSettings(**base)
+    selector = get_channel_selector(fake_request, settings)  # type: ignore[arg-type]
+    assert isinstance(selector(ChannelType.EMAIL), SesEmailChannel)
+    assert isinstance(selector(ChannelType.SMS), SMSChannel)
 
-    sim_settings = _IsolatedSettings(**base, email_provider="simulated")
-    sim_selector = get_channel_selector(fake_request, sim_settings)  # type: ignore[arg-type]
-    assert isinstance(sim_selector(ChannelType.EMAIL), EmailChannel)
+    uninitialized_request = SimpleNamespace(
+        app=SimpleNamespace(state=SimpleNamespace(ses_client=None))
+    )
+    uninitialized_selector = get_channel_selector(uninitialized_request, settings)  # type: ignore[arg-type]
+    with pytest.raises(RuntimeError, match="Amazon SES client is not initialized"):
+        uninitialized_selector(ChannelType.EMAIL)

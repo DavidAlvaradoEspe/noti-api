@@ -1,8 +1,7 @@
 import re
 from functools import cache
-from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _EMAIL_FORMAT_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
@@ -35,30 +34,25 @@ class Settings(BaseSettings):
         min_length=1,
     )
     hibp_timeout_seconds: float = Field(default=2.0, gt=0)
-    email_provider: Literal["simulated", "ses"] = "simulated"
     aws_region: str = Field(default="us-east-1", min_length=1)
     aws_profile: str | None = None
-    ses_from_email: str | None = None
+    ses_from_email: str = Field(min_length=1)
     ses_timeout_seconds: float = Field(default=5.0, gt=0)
 
-    @field_validator("aws_profile", "ses_from_email", mode="before")
+    @field_validator("aws_profile", mode="before")
     @classmethod
     def _empty_str_to_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
             return None
         return value
 
-    @model_validator(mode="after")
-    def _validate_ses_settings(self) -> Settings:
-        if self.email_provider == "ses" and (
-            self.ses_from_email is None
-            or not _EMAIL_FORMAT_REGEX.fullmatch(self.ses_from_email)
-        ):
-            raise ValueError(
-                "SES_FROM_EMAIL must be a valid email address when "
-                "EMAIL_PROVIDER='ses'."
-            )
-        return self
+    @field_validator("ses_from_email")
+    @classmethod
+    def _validate_ses_from_email(cls, value: str) -> str:
+        normalized = value.strip()
+        if not _EMAIL_FORMAT_REGEX.fullmatch(normalized):
+            raise ValueError("SES_FROM_EMAIL must be a valid email address.")
+        return normalized
 
 
 @cache
