@@ -3,7 +3,11 @@ from collections.abc import Callable
 import pytest
 from httpx import AsyncClient
 
-from noti_api.application.users.errors import UsernameAlreadyExistsError
+from noti_api.application.users.errors import (
+    EmailAlreadyExistsError,
+    PhoneNumberAlreadyExistsError,
+    UsernameAlreadyExistsError,
+)
 from noti_api.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
 from tests.factories.users import make_new_user_data, make_registration_payload
 
@@ -61,20 +65,54 @@ async def test_registration_rejects_duplicate(
 
 
 @pytest.mark.asyncio
-async def test_database_rejects_equivalent_username_without_service_check(
+@pytest.mark.parametrize(
+    ("original_overrides", "duplicate_overrides", "expected_error"),
+    [
+        pytest.param(
+            {"username": "Straße"},
+            {
+                "username": "STRASSE",
+                "email": "otra@example.com",
+                "phone_number": "+593999000222",
+            },
+            UsernameAlreadyExistsError,
+            id="username-unique-constraint",
+        ),
+        pytest.param(
+            {"email": "straße@example.com"},
+            {
+                "username": "otro_usuario",
+                "email": "STRASSE@example.com",
+                "phone_number": "+593999000222",
+            },
+            EmailAlreadyExistsError,
+            id="email-unique-constraint",
+        ),
+        pytest.param(
+            {"phone_number": "+593999000111"},
+            {
+                "username": "otro_usuario",
+                "email": "otra@example.com",
+                "phone_number": "+593999000111",
+            },
+            PhoneNumberAlreadyExistsError,
+            id="phone-unique-constraint",
+        ),
+    ],
+)
+async def test_database_rejects_duplicate_user_without_service_check(
     uow_factory: Callable[[], SqlAlchemyUnitOfWork],
+    original_overrides: dict[str, str],
+    duplicate_overrides: dict[str, str],
+    expected_error: type[Exception],
 ) -> None:
-    original = make_new_user_data(username="Straße")
-    duplicate = make_new_user_data(
-        username="STRASSE",
-        email="otra@example.com",
-        phone_number="+593999000222",
-    )
+    original = make_new_user_data(**original_overrides)
+    duplicate = make_new_user_data(**duplicate_overrides)
 
     async with uow_factory() as uow:
         await uow.users.create_user(original)
         await uow.commit()
 
-    with pytest.raises(UsernameAlreadyExistsError):
+    with pytest.raises(expected_error):
         async with uow_factory() as uow:
             await uow.users.create_user(duplicate)

@@ -27,7 +27,7 @@ async def api_client(
         secret_key=SecretStr("fixed-secret-for-integration-tests-only"),
         algorithm="HS256",
         access_token_expire_minutes=30,
-        database_url=str(database_url),
+        database_url=database_url.render_as_string(hide_password=False),
     )
     password_checker = FakePasswordChecker()
     monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings)

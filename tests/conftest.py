@@ -1,12 +1,15 @@
+import asyncio
+import re
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
-from shutil import copyfile
 
 import pytest
 import pytest_asyncio
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import URL
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL, pool, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -14,6 +17,10 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+import noti_api.infrastructure.persistence.models.notification  # noqa: F401
+import noti_api.infrastructure.persistence.models.notification_delivery  # noqa: F401
+import noti_api.infrastructure.persistence.models.user  # noqa: F401
+from noti_api.infrastructure.persistence.database.base import Base
 from noti_api.infrastructure.persistence.unit_of_work import (
     SqlAlchemyUnitOfWork,
 )
@@ -24,34 +31,110 @@ pytest_plugins = [
     "tests.fixtures.users",
 ]
 
-
-@pytest.fixture
-def database_path(
-    tmp_path: Path,
-    database_template: Path,
-) -> Path:
-    test_database_path = tmp_path / "test.db"
-    copyfile(database_template, test_database_path)
-    return test_database_path
+_SAFE_DB_NAME_RE = re.compile(r"^[A-Za-z0-9_]+$")
+_TEST_DB_NAME_RE = re.compile(r"(^|_)test($|_)", re.IGNORECASE)
 
 
-@pytest.fixture
-def database_url(database_path: Path) -> URL:
-    return URL.create(
-        drivername="sqlite+aiosqlite",
-        database=str(database_path),
+class _TestDatabaseSettings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
     )
+
+    test_database_url: str | None = None
+    database_url: str | None = None
+
+
+def _normalized_pg_target(url: URL) -> tuple[str, int, str]:
+    host = (url.host or "localhost").lower()
+    if host in {"127.0.0.1", "::1"}:
+        host = "localhost"
+    return (host, url.port or 5432, url.database or "")
+
+
+def _resolve_test_database_url() -> URL:
+    settings = _TestDatabaseSettings()
+    app_url = make_url(settings.database_url) if settings.database_url else None
+
+    if settings.test_database_url:
+        url = make_url(settings.test_database_url)
+    elif app_url is not None:
+        if not app_url.drivername.startswith("postgresql") or not app_url.database:
+            raise RuntimeError(
+                "Define TEST_DATABASE_URL o un DATABASE_URL de PostgreSQL para "
+                "ejecutar tests de integracion."
+            )
+        url = app_url.set(database=f"{app_url.database}_test")
+    else:
+        raise RuntimeError(
+            "Define TEST_DATABASE_URL o DATABASE_URL (PostgreSQL) en .env o "
+            "variables de entorno para ejecutar tests de integracion."
+        )
+
+    if not url.drivername.startswith("postgresql"):
+        raise RuntimeError(
+            f"TEST_DATABASE_URL debe usar PostgreSQL, se recibio: {url.drivername}"
+        )
+
+    db_name = url.database or ""
+    if not _SAFE_DB_NAME_RE.fullmatch(db_name) or not _TEST_DB_NAME_RE.search(db_name):
+        raise RuntimeError(
+            f"Por seguridad, el nombre de la base de datos de test debe ser "
+            f"alfanumerico/guion bajo e incluir el segmento 'test' "
+            f"(ej. 'noti_test'; se recibio: {db_name!r})."
+        )
+
+    if (
+        app_url is not None
+        and app_url.drivername.startswith("postgresql")
+        and _normalized_pg_target(url) == _normalized_pg_target(app_url)
+    ):
+        raise RuntimeError(
+            "Por seguridad, TEST_DATABASE_URL no puede apuntar a la misma base "
+            "de datos que DATABASE_URL."
+        )
+
+    return url
+
+
+async def _ensure_test_database_exists(test_url: URL) -> None:
+    admin_url = test_url.set(database="postgres")
+    engine = create_async_engine(
+        admin_url,
+        isolation_level="AUTOCOMMIT",
+        poolclass=pool.NullPool,
+    )
+    try:
+        async with engine.connect() as conn:
+            result = await conn.execute(
+                text("SELECT 1 FROM pg_database WHERE datname = :name"),
+                {"name": test_url.database},
+            )
+            if result.scalar() is None:
+                await conn.execute(text(f'CREATE DATABASE "{test_url.database}"'))
+    finally:
+        await engine.dispose()
+
+
+async def _truncate_all_tables(engine: AsyncEngine) -> None:
+    table_names = ", ".join(
+        f'"{table.name}"' for table in reversed(Base.metadata.sorted_tables)
+    )
+    if not table_names:
+        return
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(f"TRUNCATE TABLE {table_names} RESTART IDENTITY CASCADE")
+        )
 
 
 @pytest.fixture(scope="session")
-def database_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    template_path = tmp_path_factory.mktemp("database_template") / "template.db"
-    template_url = URL.create(
-        drivername="sqlite+aiosqlite",
-        database=str(template_path),
-    )
-    project_root = Path(__file__).resolve().parents[1]
+def migrated_database_url() -> URL:
+    test_url = _resolve_test_database_url()
+    asyncio.run(_ensure_test_database_exists(test_url))
 
+    project_root = Path(__file__).resolve().parents[1]
     config = Config()
     config.set_main_option(
         "script_location",
@@ -59,13 +142,15 @@ def database_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     )
     config.set_main_option(
         "sqlalchemy.url",
-        template_url.render_as_string(
-            hide_password=False,
-        ).replace("%", "%%"),
+        test_url.render_as_string(hide_password=False).replace("%", "%%"),
     )
-
     command.upgrade(config, "head")
-    return template_path
+    return test_url
+
+
+@pytest.fixture
+def database_url(migrated_database_url: URL) -> URL:
+    return migrated_database_url
 
 
 @pytest_asyncio.fixture
@@ -74,8 +159,10 @@ async def database_engine(
 ) -> AsyncIterator[AsyncEngine]:
     engine = create_async_engine(database_url)
     try:
+        await _truncate_all_tables(engine)
         yield engine
     finally:
+        await _truncate_all_tables(engine)
         await engine.dispose()
 
 
