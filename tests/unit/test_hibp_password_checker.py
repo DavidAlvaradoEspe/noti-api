@@ -3,7 +3,7 @@ import hashlib
 import httpx
 import pytest
 
-from noti_api.infrastructure.security.hibp_password_checker import (
+from noti_api.infrastructure.clients.hibp_password_checker import (
     HibpPasswordChecker,
     NoOpPasswordChecker,
 )

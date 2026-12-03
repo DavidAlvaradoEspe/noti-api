@@ -170,7 +170,8 @@ src/noti_api/
 │   └── unit_of_work.py
 ├── infrastructure/
 │   ├── persistence/    # Modelos, repositorios, sesiones y transacciones
-│   ├── security/       # Implementaciones con pwdlib, JWT y HIBP (k-anonymity)
+│   ├── security/       # Implementaciones con pwdlib y JWT
+│   ├── clients/        # Clientes HTTP externos (HIBP k-anonymity)
 │   └── channels/       # Proveedores simulados
 ├── presentation/
 │   ├── routers/
