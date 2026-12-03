@@ -15,7 +15,7 @@ class EmailChannel(Channel):
     ) -> None:
         """Validates recipient format, generates template, and records email dispatch."""
         # 1. Validate recipient email format
-        if not EMAIL_REGEX.match(destination):
+        if not EMAIL_REGEX.fullmatch(destination):
             raise ChannelDeliveryError(
                 f"Invalid email recipient format: '{destination}'."
             )

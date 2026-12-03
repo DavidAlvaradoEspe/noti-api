@@ -7,6 +7,7 @@ import noti_api.infrastructure.persistence.models.notification
 import noti_api.infrastructure.persistence.models.notification_delivery
 import noti_api.infrastructure.persistence.models.user
 from config import get_settings
+from noti_api.infrastructure.channels.ses_email import create_ses_client
 from noti_api.infrastructure.persistence.database.base import configure_database
 from noti_api.presentation.routers.auth import router as auth_router
 from noti_api.presentation.routers.notification import router as notification_router
@@ -26,10 +27,22 @@ async def lifespan(app: FastAPI):
         if settings.hibp_enabled
         else None
     )
+    ses_client = (
+        create_ses_client(
+            region_name=settings.aws_region,
+            profile_name=settings.aws_profile,
+            timeout_seconds=settings.ses_timeout_seconds,
+        )
+        if settings.email_provider == "ses"
+        else None
+    )
     app.state.hibp_client = hibp_client
+    app.state.ses_client = ses_client
     try:
         yield
     finally:
+        if ses_client is not None:
+            ses_client.close()
         if hibp_client is not None:
             await hibp_client.aclose()
         await engine.dispose()
