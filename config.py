@@ -1,10 +1,65 @@
 import re
+from collections.abc import Iterable
 from functools import cache
+from typing import Annotated
 
-from pydantic import Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import (
+    AnyHttpUrl,
+    BeforeValidator,
+    Field,
+    SecretStr,
+    TypeAdapter,
+    field_validator,
+    model_validator,
+)
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 _EMAIL_FORMAT_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
+_DEFAULT_CORS_ALLOWED_ORIGINS = (
+    "http://localhost:4200",
+    "http://127.0.0.1:4200",
+)
+_ORIGIN_URL_ADAPTER = TypeAdapter(AnyHttpUrl)
+
+
+def _normalize_cors_origin(raw: object) -> str:
+    if not isinstance(raw, str):
+        raise ValueError("Each CORS origin must be a string.")
+    origin = raw.strip()
+    if origin == "*":
+        raise ValueError("CORS_ALLOWED_ORIGINS cannot contain wildcard '*'.")
+    url = _ORIGIN_URL_ADAPTER.validate_python(origin)
+    if (
+        url.username
+        or url.password
+        or (url.path and url.path != "/")
+        or url.query
+        or url.fragment
+    ):
+        raise ValueError(
+            f"Invalid CORS origin {origin!r}; expected 'http(s)://host[:port]'."
+        )
+    return str(url).rstrip("/")
+
+
+def parse_cors_allowed_origins(value: object) -> list[str]:
+    items: Iterable[object]
+    if isinstance(value, str):
+        items = [part for part in value.split(",") if part.strip()]
+    elif isinstance(value, (list, tuple, set)):
+        items = value
+    else:
+        raise ValueError(
+            "CORS_ALLOWED_ORIGINS must be a comma-separated string or list."
+        )
+    return list(dict.fromkeys(_normalize_cors_origin(item) for item in items))
+
+
+CorsAllowedOrigins = Annotated[
+    list[str],
+    NoDecode,
+    BeforeValidator(parse_cors_allowed_origins),
+]
 
 
 class DatabaseSettings(BaseSettings):
@@ -15,6 +70,18 @@ class DatabaseSettings(BaseSettings):
     )
 
     database_url: str = Field(min_length=1)
+
+
+class CorsSettings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    cors_allowed_origins: CorsAllowedOrigins = Field(
+        default_factory=lambda: list(_DEFAULT_CORS_ALLOWED_ORIGINS)
+    )
 
 
 class Settings(BaseSettings):
@@ -28,6 +95,9 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
     database_url: str = Field(min_length=1)
+    cors_allowed_origins: CorsAllowedOrigins = Field(
+        default_factory=lambda: list(_DEFAULT_CORS_ALLOWED_ORIGINS)
+    )
     hibp_enabled: bool = True
     hibp_base_url: str = Field(
         default="https://api.pwnedpasswords.com/range",
@@ -69,6 +139,11 @@ class Settings(BaseSettings):
 @cache
 def get_database_settings() -> DatabaseSettings:
     return DatabaseSettings()  # type: ignore[call-arg] # Loaded from .env file
+
+
+@cache
+def get_cors_settings() -> CorsSettings:
+    return CorsSettings()
 
 
 @cache
