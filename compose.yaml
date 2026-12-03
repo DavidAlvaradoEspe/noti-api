@@ -78,6 +78,18 @@ services:
       EMAIL_DAILY_LIMIT_PER_USER: "${EMAIL_DAILY_LIMIT_PER_USER:-10}"
       EMAIL_DAILY_GLOBAL_LIMIT: "${EMAIL_DAILY_GLOBAL_LIMIT:-100}"
       CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS-http://localhost:4200,http://127.0.0.1:4200}"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 volumes:
   postgres-data:

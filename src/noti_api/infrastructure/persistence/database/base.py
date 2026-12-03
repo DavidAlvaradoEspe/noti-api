@@ -1,4 +1,8 @@
-from sqlalchemy import MetaData
+import asyncio
+import logging
+
+from sqlalchemy import MetaData, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -6,6 +10,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 from sqlalchemy.orm import DeclarativeBase
+
+logger = logging.getLogger(__name__)
 
 NAMING_CONVENTION: dict[str, str] = {
     "ix": "ix_%(table_name)s_%(column_0_name)s",
@@ -37,3 +43,20 @@ class Base(DeclarativeBase):
 async def get_db():
     async with AsyncSessionLocal() as session:
         yield session
+
+
+async def check_database_health(
+    session_factory: async_sessionmaker[AsyncSession] = AsyncSessionLocal,
+    *,
+    timeout_seconds: float = 2.0,
+) -> bool:
+    async def _ping() -> None:
+        async with session_factory() as session:
+            await session.execute(text("SELECT 1"))
+
+    try:
+        await asyncio.wait_for(_ping(), timeout=timeout_seconds)
+    except OSError, SQLAlchemyError, TimeoutError:
+        logger.warning("Database readiness check failed", exc_info=True)
+        return False
+    return True

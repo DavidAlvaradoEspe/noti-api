@@ -12,6 +12,7 @@ from config import get_cors_settings, get_settings, parse_cors_allowed_origins
 from noti_api.infrastructure.channels.ses_email import create_ses_client
 from noti_api.infrastructure.persistence.database.base import configure_database
 from noti_api.presentation.routers.auth import router as auth_router
+from noti_api.presentation.routers.health import router as health_router
 from noti_api.presentation.routers.notification import router as notification_router
 from noti_api.presentation.routers.user import router as user_router
 
@@ -62,6 +63,8 @@ def create_app(cors_allowed_origins: Sequence[str] | None = None) -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
         expose_headers=["Retry-After"],
     )
+
+    fastapi_app.include_router(health_router)
 
     v1_router = APIRouter(prefix="/v1")
     v1_router.include_router(auth_router, prefix="/auth", tags=["auth"])

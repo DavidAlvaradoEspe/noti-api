@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from functools import partial
 from typing import Annotated
 
@@ -25,7 +25,10 @@ from noti_api.infrastructure.clients.hibp_password_checker import (
     HibpPasswordChecker,
     NoOpPasswordChecker,
 )
-from noti_api.infrastructure.persistence.database.base import AsyncSessionLocal
+from noti_api.infrastructure.persistence.database.base import (
+    AsyncSessionLocal,
+    check_database_health,
+)
 from noti_api.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
 from noti_api.infrastructure.security.password_hasher import PwdlibPasswordHasher
 from noti_api.infrastructure.security.token_issuer import JwtTokenIssuer
@@ -34,6 +37,10 @@ from noti_api.infrastructure.security.token_verifier import JwtTokenVerifier
 
 def get_unit_of_work_factory() -> Callable[[], UnitOfWork]:
     return partial(SqlAlchemyUnitOfWork, session_factory=AsyncSessionLocal)
+
+
+def get_database_health_checker() -> Callable[[], Awaitable[bool]]:
+    return partial(check_database_health, session_factory=AsyncSessionLocal)
 
 
 def get_password_checker(
