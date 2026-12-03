@@ -1,6 +1,9 @@
+from collections.abc import Callable
+
 import pytest
 from httpx import AsyncClient
 
+from noti_api.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
 from tests.factories.users import make_registration_payload
 
 
@@ -77,3 +80,39 @@ async def test_profile_requires_bearer_token(api_client: AsyncClient) -> None:
 
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Bearer"
+
+
+@pytest.mark.asyncio
+async def test_registration_rejects_weak_password(
+    api_client: AsyncClient,
+    uow_factory: Callable[[], SqlAlchemyUnitOfWork],
+) -> None:
+    registration = {
+        **make_registration_payload(),
+        "password": "my-usuario_test-pass",
+    }
+
+    response = await api_client.post("/v1/auth/register", json=registration)
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Password must not contain your username"}
+    async with uow_factory() as uow:
+        assert await uow.users.email_exists(registration["email"]) is False
+
+
+@pytest.mark.asyncio
+async def test_registration_rejects_compromised_password(
+    api_client: AsyncClient,
+    uow_factory: Callable[[], SqlAlchemyUnitOfWork],
+) -> None:
+    registration = {
+        **make_registration_payload(),
+        "password": "compromised-test-password",
+    }
+
+    response = await api_client.post("/v1/auth/register", json=registration)
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Password has appeared in a known data breach"}
+    async with uow_factory() as uow:
+        assert await uow.users.email_exists(registration["email"]) is False
