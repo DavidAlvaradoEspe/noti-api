@@ -1,16 +1,17 @@
 # Noti API
 
-API de notificaciones con FastAPI, SQLAlchemy asíncrono y SQLite.
+API de notificaciones con FastAPI, SQLAlchemy asíncrono (`asyncpg`) y PostgreSQL.
 Los proveedores de email, SMS y push son simulados.
 
 ## Inicio rápido con Docker Compose
 
-`compose.yaml` orquesta el entorno local en dos pasos: primero el servicio
-one-shot `migrate` aplica las migraciones de Alembic y, solo si termina con
-éxito, arranca `api` con el mismo comando de producción (Uvicorn) guardando
-SQLite en el volumen `noti-data`.
+`compose.yaml` orquesta el entorno local en tres pasos: primero levanta el
+servicio `db` (PostgreSQL 17 con volumen persistente `postgres-data`), luego el
+servicio one-shot `migrate` aplica las migraciones de Alembic y, solo si termina
+con éxito, arranca `api` con el mismo comando de producción (Uvicorn).
 
-1. Crea tu archivo `.env` a partir de `.env.example` y define `SECRET_KEY`:
+1. Crea tu archivo `.env` a partir de `.env.example` y define `SECRET_KEY`,
+   `POSTGRES_PASSWORD` y `DATABASE_URL`:
 
    ```powershell
    Copy-Item .env.example .env
@@ -38,7 +39,8 @@ docker compose up --build
 ```
 
 En ese caso, abre [la documentación en el puerto 9000](http://localhost:9000/docs).
-Ejecuta `docker compose down` para detener la API y conservar los datos del volumen.
+Ejecuta `docker compose down` para detener los servicios y conservar los datos de
+PostgreSQL en el volumen `postgres-data`.
 
 ## Imagen de despliegue
 
@@ -47,26 +49,31 @@ imagen desplegable de la API (sin `uv`, sin pruebas ni scripts de demo),
 ejecutando como usuario no-root `noti` y arrancando directamente con Uvicorn.
 
 Alembic solo requiere `DATABASE_URL` para migrar; la API requiere `SECRET_KEY`
-y `DATABASE_URL`. Para SQLite en contenedor, usa
-`sqlite+aiosqlite:////data/noti.db` y monta un volumen persistente en `/data`.
+y `DATABASE_URL` apuntando a tu instancia de PostgreSQL (por ejemplo, AWS RDS).
 
-Con esas variables en un archivo privado `.env.production`, construye la imagen,
-ejecuta las migraciones como proceso previo de despliegue y arranca la API:
+Con esas variables en un archivo privado `.env.production` (o inyectadas por tu
+gestor de secretos), construye la imagen, ejecuta las migraciones como proceso
+previo de despliegue y arranca la API:
 
 ```sh
 docker build -t noti-api .
-docker run --rm -e DATABASE_URL=sqlite+aiosqlite:////data/noti.db --mount type=volume,src=noti-prod-data,dst=/data noti-api python -m alembic upgrade head
-docker run --rm --env-file .env.production --mount type=volume,src=noti-prod-data,dst=/data -p 127.0.0.1:8000:8000 noti-api
+docker run --rm --env-file .env.production noti-api python -m alembic upgrade head
+docker run --rm --env-file .env.production -p 127.0.0.1:8000:8000 noti-api
 ```
 
+Si inyectas las variables desde un gestor de secretos o desde el entorno del
+host en lugar de un archivo, reemplaza `--env-file .env.production` por
+`-e DATABASE_URL` (para migrar) y `-e DATABASE_URL -e SECRET_KEY` (para la API).
+
 Ejecuta las migraciones una vez por despliegue antes de arrancar o actualizar
-las réplicas de la API. Si la publicas, usa HTTPS y proporciona `SECRET_KEY`
-mediante el gestor de secretos de tu plataforma.
+las réplicas de la API. Si la publicas, usa HTTPS y proporciona `SECRET_KEY` y
+`DATABASE_URL` mediante el gestor de secretos de tu plataforma.
 
 ## Instalación y arranque local
 
-Requiere Python 3.14 o superior y `uv`. Ejecuta todos los comandos desde
-la raíz del proyecto: la ruta `./noti.db` depende del directorio actual.
+Requiere Python 3.14 o superior, `uv` y una instancia de PostgreSQL (puedes usar
+el servicio `db` de Docker Compose). Ejecuta todos los comandos desde la raíz del
+proyecto.
 
 1. Instala las dependencias, incluidas las herramientas de desarrollo:
 
@@ -74,7 +81,8 @@ la raíz del proyecto: la ruta `./noti.db` depende del directorio actual.
    uv sync --dev
    ```
 
-2. Copia `.env.example` a `.env` en la raíz y define una `SECRET_KEY` aleatoria:
+2. Copia `.env.example` a `.env` en la raíz y define `SECRET_KEY`,
+   `POSTGRES_PASSWORD` y `DATABASE_URL`:
 
    ```powershell
    Copy-Item .env.example .env
@@ -83,9 +91,15 @@ la raíz del proyecto: la ruta `./noti.db` depende del directorio actual.
 
    Alembic requiere `DATABASE_URL` y la API requiere `SECRET_KEY` y
    `DATABASE_URL` (definidas en `.env` o en el entorno del proceso).
-   No publiques `.env`, la base ni sus respaldos; están excluidos de Git.
+   No publiques `.env` ni respaldos de la base; están excluidos de Git.
 
-3. Crea o actualiza el esquema antes de iniciar la API:
+3. Levanta solo PostgreSQL con Docker Compose (si no usas una instancia local):
+
+   ```powershell
+   docker compose up -d db
+   ```
+
+4. Crea o actualiza el esquema antes de iniciar la API:
 
    ```powershell
    uv run alembic upgrade head
@@ -96,7 +110,7 @@ la raíz del proyecto: la ruta `./noti.db` depende del directorio actual.
    En una base versionada, aplica únicamente las revisiones pendientes.
    El arranque de FastAPI ya no crea ni actualiza tablas automáticamente.
 
-4. Inicia el servidor:
+5. Inicia el servidor:
 
    ```powershell
    uv run fastapi dev src/noti_api/main.py
@@ -120,7 +134,7 @@ El historial actual contiene:
 - `c48f62a0917d`: retirada de unicidad redundante en los valores originales.
 
 Antes de una migración sobre una base con datos, detén la API, crea un respaldo
-con la operación de backup de SQLite y comprueba la revisión sobre una copia.
+con `pg_dump` (o snapshot de RDS) y comprueba la revisión sobre una copia.
 Las migraciones con llenado de datos se ejecutan con conexión a la base;
 no basta con generar SQL offline. No edites revisiones ya aplicadas.
 
@@ -131,7 +145,7 @@ uv run alembic revision --autogenerate -m "describe el cambio"
 ```
 
 La generación automática es un borrador: no decide cómo transformar datos.
-Revisa `upgrade` y `downgrade`, especialmente operaciones batch de SQLite.
+Revisa `upgrade` y `downgrade` antes de aplicarla.
 Después de aplicar puedes comprobar la alineación con los modelos:
 
 ```powershell
@@ -140,15 +154,20 @@ uv run alembic check
 
 ## Pruebas
 
-Ejecuta la suite de pruebas en local o CI con `uv`:
+Los tests unitarios no requieren base de datos (`uv run --locked pytest tests/unit -q`).
+Para ejecutar toda la suite (unitarios + integración contra PostgreSQL):
 
 ```sh
+docker compose up -d db
 uv sync --locked --dev
 uv run --locked pytest -q
 ```
 
-La suite cubre transacciones, autenticación, duplicados, permisos y entregas.
-Cada test usa su propia copia de una base SQLite temporal migrada por Alembic.
+La suite cubre transacciones, autenticación, duplicados, permisos, política de
+contraseñas, cliente HIBP y entregas. Los tests de integración usan una base
+PostgreSQL dedicada (`TEST_DATABASE_URL`, o `<DATABASE_URL>_test` por defecto),
+aplican Alembic una sola vez por sesión y limpian las tablas con `TRUNCATE`
+entre cada test.
 
 Para verificar estilo, formato y activar los hooks locales antes de cada commit:
 
@@ -194,7 +213,7 @@ escriben con `flush`, y la unidad de trabajo confirma o revierte y cierra la ses
   el email a minúsculas como en el comportamiento original.
 - El teléfono es único por su valor exacto; no se normalizan formatos telefónicos.
 - Registro comprueba duplicados y traduce también los conflictos de unicidad
-  conocidos de SQLite. Otros errores de integridad no se ocultan.
+  conocidos de PostgreSQL (`SQLSTATE 23505`). Otros errores de integridad no se ocultan.
 - Las cuentas inactivas no reciben tokens con credenciales correctas (`403`).
   Credenciales incorrectas producen `401`. Cada petición protegida vuelve a
   comprobar el estado, de modo que desactivar invalida el acceso con tokens previos.
@@ -202,7 +221,7 @@ escriben con `flush`, y la unidad de trabajo confirma o revierte y cierra la ses
   DELETE desactiva la cuenta; no elimina el registro. Los perfiles públicos por
   identificador siguen siendo consultables incluso si el usuario está inactivo.
 - Las notificaciones se borran lógicamente mediante `deleted_at`.
-- El rollback de SQLite no puede deshacer un mensaje ya enviado.
+- El rollback de PostgreSQL no puede deshacer un mensaje ya enviado.
 
 No hay recuperación de contraseña ni reactivación de cuentas implementadas;
 restablecer una contraseña no debería reactivar implícitamente una cuenta
