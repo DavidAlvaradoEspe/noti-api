@@ -1,23 +1,30 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from noti_api.application.auth.errors import (
-    CompromisedPasswordError,
     InactiveUserError,
     InvalidCredentialsError,
     WeakPasswordError,
 )
 from noti_api.application.auth.inputs import RegisterUserInput
 from noti_api.application.auth.service import AuthService
+from noti_api.application.security.password_breach_service import PasswordBreachService
 from noti_api.application.users.errors import (
     EmailAlreadyExistsError,
     PhoneNumberAlreadyExistsError,
     UsernameAlreadyExistsError,
 )
-from noti_api.presentation.dependencies.services import get_auth_service
-from noti_api.presentation.schemas.auth import Token
+from noti_api.presentation.dependencies.services import (
+    get_auth_service,
+    get_password_breach_service,
+)
+from noti_api.presentation.schemas.auth import (
+    PasswordCheckRequest,
+    PasswordCheckResponse,
+    Token,
+)
 from noti_api.presentation.schemas.user import UserCreate, UserPrivate
 
 router = APIRouter()
@@ -55,11 +62,6 @@ async def create_user(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
         ) from exc
-    except CompromisedPasswordError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Password has appeared in a known data breach",
-        ) from exc
     except UsernameAlreadyExistsError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -75,6 +77,21 @@ async def create_user(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Phone number already registered",
         ) from exc
+
+
+@router.post(
+    "/password-check",
+    response_model=PasswordCheckResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def check_password_breach(
+    payload: PasswordCheckRequest,
+    response: Response,
+    service: Annotated[PasswordBreachService, Depends(get_password_breach_service)],
+) -> PasswordCheckResponse:
+    response.headers["Cache-Control"] = "no-store"
+    compromised = await service.is_compromised(payload.password)
+    return PasswordCheckResponse(compromised=compromised)
 
 
 @router.post("/token", response_model=Token)

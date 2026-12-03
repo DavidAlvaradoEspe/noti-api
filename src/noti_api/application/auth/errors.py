@@ -12,7 +12,3 @@ class InactiveUserError(Exception):
 
 class WeakPasswordError(Exception):
     pass
-
-
-class CompromisedPasswordError(Exception):
-    pass

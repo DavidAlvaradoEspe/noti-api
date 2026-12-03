@@ -2,16 +2,12 @@ from collections.abc import Callable
 from uuid import UUID
 
 from noti_api.application.auth.errors import (
-    CompromisedPasswordError,
     InactiveUserError,
     InvalidCredentialsError,
     InvalidTokenError,
 )
 from noti_api.application.auth.inputs import RegisterUserInput
 from noti_api.application.auth.password_policy import validate_password_policy
-from noti_api.application.security.compromised_password_checker import (
-    CompromisedPasswordChecker,
-)
 from noti_api.application.security.password_hasher import PasswordHasher
 from noti_api.application.security.token_issuer import TokenIssuer
 from noti_api.application.security.token_verifier import TokenVerifier
@@ -33,13 +29,11 @@ class AuthService:
         password_hasher: PasswordHasher,
         token_issuer: TokenIssuer,
         token_verifier: TokenVerifier,
-        password_checker: CompromisedPasswordChecker,
     ) -> None:
         self.uow_factory = uow_factory
         self.password_hasher = password_hasher
         self.token_issuer = token_issuer
         self.token_verifier = token_verifier
-        self.password_checker = password_checker
 
     async def register_user(
         self,
@@ -51,8 +45,6 @@ class AuthService:
             username=data.username,
             email=email,
         )
-        if await self.password_checker.is_compromised(data.password):
-            raise CompromisedPasswordError()
 
         async with self.uow_factory() as work:
             if await work.users.username_exists(data.username):

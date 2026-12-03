@@ -16,6 +16,7 @@ from noti_api.application.notifications.types import ChannelType
 from noti_api.application.security.compromised_password_checker import (
     CompromisedPasswordChecker,
 )
+from noti_api.application.security.password_breach_service import PasswordBreachService
 from noti_api.application.unit_of_work import UnitOfWork
 from noti_api.application.users.service import UserService
 from noti_api.infrastructure.channels.factory import ChannelFactory
@@ -45,6 +46,14 @@ def get_password_checker(
         client=request.app.state.hibp_client,
         base_url=settings.hibp_base_url,
     )
+
+
+def get_password_breach_service(
+    password_checker: Annotated[
+        CompromisedPasswordChecker, Depends(get_password_checker)
+    ],
+) -> PasswordBreachService:
+    return PasswordBreachService(password_checker=password_checker)
 
 
 def get_channel_selector(
@@ -97,9 +106,6 @@ async def get_user_service(
 async def get_auth_service(
     uow_factory: Annotated[Callable[[], UnitOfWork], Depends(get_unit_of_work_factory)],
     settings: Annotated[Settings, Depends(get_settings)],
-    password_checker: Annotated[
-        CompromisedPasswordChecker, Depends(get_password_checker)
-    ],
 ) -> AuthService:
     return AuthService(
         uow_factory=uow_factory,
@@ -113,5 +119,4 @@ async def get_auth_service(
             secret_key=settings.secret_key.get_secret_value(),
             algorithm=settings.algorithm,
         ),
-        password_checker=password_checker,
     )

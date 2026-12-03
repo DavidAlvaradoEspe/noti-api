@@ -101,9 +101,8 @@ async def test_registration_rejects_weak_password(
 
 
 @pytest.mark.asyncio
-async def test_registration_rejects_compromised_password(
+async def test_registration_does_not_block_compromised_password_when_policy_passes(
     api_client: AsyncClient,
-    uow_factory: Callable[[], SqlAlchemyUnitOfWork],
 ) -> None:
     registration = {
         **make_registration_payload(),
@@ -112,7 +111,32 @@ async def test_registration_rejects_compromised_password(
 
     response = await api_client.post("/v1/auth/register", json=registration)
 
-    assert response.status_code == 400
-    assert response.json() == {"detail": "Password has appeared in a known data breach"}
-    async with uow_factory() as uow:
-        assert await uow.users.email_exists(registration["email"]) is False
+    assert response.status_code == 201
+    assert response.json()["email"] == registration["email"]
+
+
+@pytest.mark.asyncio
+async def test_password_check_reports_compromised_and_safe_passwords(
+    api_client: AsyncClient,
+) -> None:
+    leaked = await api_client.post(
+        "/v1/auth/password-check",
+        json={"password": "compromised-test-password"},
+    )
+    assert leaked.status_code == 200
+    assert leaked.headers["cache-control"] == "no-store"
+    assert leaked.json() == {"compromised": True}
+
+    safe = await api_client.post(
+        "/v1/auth/password-check",
+        json={"password": "unique-safe-passphrase"},
+    )
+    assert safe.status_code == 200
+    assert safe.headers["cache-control"] == "no-store"
+    assert safe.json() == {"compromised": False}
+
+    empty = await api_client.post(
+        "/v1/auth/password-check",
+        json={"password": ""},
+    )
+    assert empty.status_code == 422
