@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import APIRouter, FastAPI
 
 import noti_api.infrastructure.persistence.models.notification
@@ -14,11 +15,23 @@ from noti_api.presentation.routers.user import router as user_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    engine = configure_database(get_settings().database_url)
+    settings = get_settings()
+    engine = configure_database(settings.database_url)
     # Schema changes are applied explicitly with Alembic before starting the API.
+    hibp_client = (
+        httpx.AsyncClient(
+            timeout=settings.hibp_timeout_seconds,
+            headers={"User-Agent": "noti-api"},
+        )
+        if settings.hibp_enabled
+        else None
+    )
+    app.state.hibp_client = hibp_client
     try:
         yield
     finally:
+        if hibp_client is not None:
+            await hibp_client.aclose()
         await engine.dispose()
 
 
