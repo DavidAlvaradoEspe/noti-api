@@ -1,7 +1,7 @@
 import re
 from functools import cache
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _EMAIL_FORMAT_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     aws_profile: str | None = None
     ses_from_email: str = Field(min_length=1)
     ses_timeout_seconds: float = Field(default=5.0, gt=0)
+    email_daily_limit_per_user: int = Field(default=10, ge=1)
+    email_daily_global_limit: int = Field(default=100, ge=1)
 
     @field_validator("aws_profile", mode="before")
     @classmethod
@@ -53,6 +55,15 @@ class Settings(BaseSettings):
         if not _EMAIL_FORMAT_REGEX.fullmatch(normalized):
             raise ValueError("SES_FROM_EMAIL must be a valid email address.")
         return normalized
+
+    @model_validator(mode="after")
+    def _validate_email_quotas(self) -> Settings:
+        if self.email_daily_global_limit < self.email_daily_limit_per_user:
+            raise ValueError(
+                "EMAIL_DAILY_GLOBAL_LIMIT must be greater than or equal to "
+                "EMAIL_DAILY_LIMIT_PER_USER."
+            )
+        return self
 
 
 @cache

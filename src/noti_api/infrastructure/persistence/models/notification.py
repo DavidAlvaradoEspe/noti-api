@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Enum, ForeignKey, String, Uuid, func
+from sqlalchemy import DateTime, Enum, ForeignKey, Index, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from noti_api.application.notifications.types import ChannelType
@@ -17,6 +17,14 @@ if TYPE_CHECKING:
 
 class Notification(Base):
     __tablename__ = "notification"
+    __table_args__ = (
+        Index(
+            "ix_notification_channel_created_at_created_by_id",
+            "channel",
+            "created_at",
+            "created_by_id",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid7)
     title: Mapped[str] = mapped_column(String(100), nullable=False)

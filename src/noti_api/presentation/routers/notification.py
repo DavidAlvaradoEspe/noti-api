@@ -3,6 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from noti_api.application.notifications.errors import EmailQuotaExceededError
 from noti_api.application.notifications.inputs import CreateNotificationInput
 from noti_api.application.notifications.service import NotificationService
 from noti_api.presentation.dependencies.auth import CurrentUser
@@ -54,7 +55,14 @@ async def create_notification(
         channel=data.channel,
         destinations=list(data.destinations),
     )
-    return await service.create_and_send(input_data, user_id=current_user.id)
+    try:
+        return await service.create_and_send(input_data, user_id=current_user.id)
+    except EmailQuotaExceededError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=str(exc),
+            headers={"Retry-After": str(exc.retry_after_seconds)},
+        ) from exc
 
 
 @router.patch("/{notification_id}", response_model=NotificationResponse)

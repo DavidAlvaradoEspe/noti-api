@@ -27,6 +27,17 @@ class _TestSettings(Settings):
 
 
 @pytest.fixture
+def test_settings(database_url: URL) -> Settings:
+    return _TestSettings(
+        secret_key=SecretStr("fixed-secret-for-integration-tests-only"),
+        algorithm="HS256",
+        access_token_expire_minutes=30,
+        database_url=database_url.render_as_string(hide_password=False),
+        ses_from_email="noreply@example.test",
+    )
+
+
+@pytest.fixture
 def fake_email_channel() -> FakeEmailChannel:
     return FakeEmailChannel()
 
@@ -34,17 +45,10 @@ def fake_email_channel() -> FakeEmailChannel:
 @pytest_asyncio.fixture
 async def api_client(
     uow_factory: Callable[[], SqlAlchemyUnitOfWork],
-    database_url: URL,
+    test_settings: Settings,
     fake_email_channel: FakeEmailChannel,
     monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncIterator[AsyncClient]:
-    settings = _TestSettings(
-        secret_key=SecretStr("fixed-secret-for-integration-tests-only"),
-        algorithm="HS256",
-        access_token_expire_minutes=30,
-        database_url=database_url.render_as_string(hide_password=False),
-        ses_from_email="noreply@example.test",
-    )
     password_checker = FakePasswordChecker()
 
     def select_channel(channel_type: ChannelType) -> Channel:
@@ -52,7 +56,7 @@ async def api_client(
             return fake_email_channel
         return ChannelFactory.get_channel(channel_type)
 
-    monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings)
+    monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: test_settings)
     monkeypatch.setitem(
         app.dependency_overrides, get_unit_of_work_factory, lambda: uow_factory
     )

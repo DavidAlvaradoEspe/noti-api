@@ -7,6 +7,10 @@ from fastapi import Depends, Request
 from config import Settings, get_settings
 from noti_api.application.auth.service import AuthService
 from noti_api.application.notifications.channels import Channel
+from noti_api.application.notifications.quota_policy import (
+    ChannelQuotaPolicy,
+    DailyEmailQuotaPolicy,
+)
 from noti_api.application.notifications.service import NotificationService
 from noti_api.application.notifications.types import ChannelType
 from noti_api.application.security.compromised_password_checker import (
@@ -61,15 +65,26 @@ def get_channel_selector(
     return select_channel
 
 
+def get_notification_quota_policy(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> ChannelQuotaPolicy:
+    return DailyEmailQuotaPolicy(
+        per_user_limit=settings.email_daily_limit_per_user,
+        global_limit=settings.email_daily_global_limit,
+    )
+
+
 async def get_notification_service(
     uow_factory: Annotated[Callable[[], UnitOfWork], Depends(get_unit_of_work_factory)],
     channel_selector: Annotated[
         Callable[[ChannelType], Channel], Depends(get_channel_selector)
     ],
+    quota_policy: Annotated[ChannelQuotaPolicy, Depends(get_notification_quota_policy)],
 ) -> NotificationService:
     return NotificationService(
         uow_factory=uow_factory,
         channel_selector=channel_selector,
+        quota_policy=quota_policy,
     )
 
 

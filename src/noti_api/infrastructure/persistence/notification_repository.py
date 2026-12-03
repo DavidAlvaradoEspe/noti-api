@@ -1,6 +1,7 @@
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -10,7 +11,7 @@ from noti_api.application.notifications.results import (
     NotificationDeliveryResult,
     NotificationResult,
 )
-from noti_api.application.notifications.types import DeliveryStatus
+from noti_api.application.notifications.types import ChannelType, DeliveryStatus
 from noti_api.infrastructure.persistence.database.pagination import paginate
 from noti_api.infrastructure.persistence.models.notification import Notification
 from noti_api.infrastructure.persistence.models.notification_delivery import (
@@ -121,6 +122,43 @@ class SqlAlchemyNotificationRepository:
         items = [self._to_result(notification) for notification in notifications]
         return total, items
 
+    async def acquire_channel_quota_lock(self, channel: ChannelType) -> None:
+        """Acquires a PostgreSQL transaction-scoped advisory lock for channel quotas."""
+        lock_key = f"noti_api:daily_quota:{channel.value}"
+        await self.db.execute(
+            select(func.pg_advisory_xact_lock(func.hashtextextended(lock_key, 0)))
+        )
+
+    async def get_daily_delivery_usage(
+        self,
+        channel: ChannelType,
+        user_id: UUID,
+        since: datetime,
+    ) -> tuple[int, int]:
+        """Returns (user_used, global_used) deliveries for channel since UTC timestamp.
+
+        Soft-deleted notifications and failed/pending deliveries are intentionally
+        included so deleting a notification or spamming invalid addresses cannot
+        bypass daily quotas.
+        """
+        query = (
+            select(
+                func.count(NotificationDelivery.id).filter(
+                    Notification.created_by_id == user_id
+                ),
+                func.count(NotificationDelivery.id),
+            )
+            .select_from(NotificationDelivery)
+            .join(Notification, NotificationDelivery.notification_id == Notification.id)
+            .where(
+                Notification.channel == channel,
+                Notification.created_at >= since,
+            )
+        )
+        result = await self.db.execute(query)
+        user_used, global_used = result.one()
+        return int(user_used or 0), int(global_used or 0)
+
     async def create_pending(
         self,
         data: CreateNotificationInput,
@@ -164,7 +202,6 @@ class SqlAlchemyNotificationRepository:
             .where(
                 Notification.id == notification_id,
                 Notification.created_by_id == user_id,
-                Notification.deleted_at.is_(None),
             )
         )
 
