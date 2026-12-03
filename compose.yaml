@@ -1,0 +1,31 @@
+services:
+  migrate:
+    build:
+      context: .
+    image: noti-api:local
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    restart: "no"
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:////data/noti.db
+    volumes:
+      - noti-data:/data
+
+  api:
+    build:
+      context: .
+    image: noti-api:local
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:////data/noti.db
+      SECRET_KEY: "${SECRET_KEY:?Define SECRET_KEY en .env o en el entorno}"
+      ALGORITHM: "${ALGORITHM:-HS256}"
+      ACCESS_TOKEN_EXPIRE_MINUTES: "${ACCESS_TOKEN_EXPIRE_MINUTES:-30}"
+    volumes:
+      - noti-data:/data
+
+volumes:
+  noti-data:
