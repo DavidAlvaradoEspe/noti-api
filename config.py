@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
     database_url: str = Field(min_length=1)
+    hibp_enabled: bool = True
+    hibp_base_url: str = Field(
+        default="https://api.pwnedpasswords.com/range",
+        min_length=1,
+    )
+    hibp_timeout_seconds: float = Field(default=2.0, gt=0)
 
 
 @cache
