@@ -3,6 +3,66 @@
 API de notificaciones con FastAPI, SQLAlchemy asíncrono y SQLite.
 Los proveedores de email, SMS y push son simulados.
 
+## Inicio rápido con Docker Compose
+
+`compose.yaml` orquesta el entorno local en dos pasos: primero el servicio
+one-shot `migrate` aplica las migraciones de Alembic y, solo si termina con
+éxito, arranca `api` con el mismo comando de producción (Uvicorn) guardando
+SQLite en el volumen `noti-data`.
+
+1. Crea tu archivo `.env` a partir de `.env.example` y define `SECRET_KEY`:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Puedes generar una clave aleatoria con:
+
+   ```powershell
+   python -c "import secrets; print(secrets.token_hex(32))"
+   ```
+
+2. Construye e inicia los servicios desde la raíz del repositorio:
+
+   ```sh
+   docker compose up --build
+   ```
+
+Abre [la documentación interactiva](http://localhost:8000/docs).
+
+Si el puerto 8000 está ocupado, puedes elegir otro desde PowerShell:
+
+```powershell
+$env:API_HOST_PORT = "9000"
+docker compose up --build
+```
+
+En ese caso, abre [la documentación en el puerto 9000](http://localhost:9000/docs).
+Ejecuta `docker compose down` para detener la API y conservar los datos del volumen.
+
+## Imagen de despliegue
+
+El `Dockerfile` multi-stage (`builder` → `runtime`) construye únicamente la
+imagen desplegable de la API (sin `uv`, sin pruebas ni scripts de demo),
+ejecutando como usuario no-root `noti` y arrancando directamente con Uvicorn.
+
+Alembic solo requiere `DATABASE_URL` para migrar; la API requiere `SECRET_KEY`
+y `DATABASE_URL`. Para SQLite en contenedor, usa
+`sqlite+aiosqlite:////data/noti.db` y monta un volumen persistente en `/data`.
+
+Con esas variables en un archivo privado `.env.production`, construye la imagen,
+ejecuta las migraciones como proceso previo de despliegue y arranca la API:
+
+```sh
+docker build -t noti-api .
+docker run --rm -e DATABASE_URL=sqlite+aiosqlite:////data/noti.db --mount type=volume,src=noti-prod-data,dst=/data noti-api python -m alembic upgrade head
+docker run --rm --env-file .env.production --mount type=volume,src=noti-prod-data,dst=/data -p 127.0.0.1:8000:8000 noti-api
+```
+
+Ejecuta las migraciones una vez por despliegue antes de arrancar o actualizar
+las réplicas de la API. Si la publicas, usa HTTPS y proporciona `SECRET_KEY`
+mediante el gestor de secretos de tu plataforma.
+
 ## Instalación y arranque local
 
 Requiere Python 3.14 o superior y `uv`. Ejecuta todos los comandos desde
@@ -14,24 +74,15 @@ la raíz del proyecto: la ruta `./noti.db` depende del directorio actual.
    uv sync --dev
    ```
 
-2. Crea un archivo `.env` en la raíz con tu configuración local:
-
-   ```dotenv
-   SECRET_KEY=reemplaza-este-texto-por-una-clave-aleatoria
-   ALGORITHM=HS256
-   ACCESS_TOKEN_EXPIRE_MINUTES=30
-   DATABASE_URL=sqlite+aiosqlite:///./noti.db
-   ```
-
-   La API y Alembic requieren `SECRET_KEY` y `DATABASE_URL`. Puedes definirlas
-   en `.env` o en el entorno del proceso.
-
-   Puedes generar una clave con este comando; guarda su resultado en `.env`:
+2. Copia `.env.example` a `.env` en la raíz y define una `SECRET_KEY` aleatoria:
 
    ```powershell
+   Copy-Item .env.example .env
    uv run python -c "import secrets; print(secrets.token_hex(32))"
    ```
 
+   Alembic requiere `DATABASE_URL` y la API requiere `SECRET_KEY` y
+   `DATABASE_URL` (definidas en `.env` o en el entorno del proceso).
    No publiques `.env`, la base ni sus respaldos; están excluidos de Git.
 
 3. Crea o actualiza el esquema antes de iniciar la API:
@@ -87,6 +138,18 @@ Después de aplicar puedes comprobar la alineación con los modelos:
 uv run alembic check
 ```
 
+## Pruebas
+
+Ejecuta la suite de pruebas en local o CI con `uv`:
+
+```sh
+uv sync --locked --dev
+uv run --locked pytest -q
+```
+
+La suite cubre transacciones, autenticación, duplicados, permisos y entregas.
+Cada test usa su propia copia de una base SQLite temporal migrada por Alembic.
+
 ## Organización
 
 ```text
@@ -128,6 +191,6 @@ escriben con `flush`, y la unidad de trabajo confirma o revierte y cierra la ses
 - Las notificaciones se borran lógicamente mediante `deleted_at`.
 - El rollback de SQLite no puede deshacer un mensaje ya enviado.
 
-Las pruebas permanentes quedan pendientes. No hay recuperación de contraseña
-ni reactivación de cuentas implementadas; restablecer una contraseña no debería
-reactivar implícitamente una cuenta desactivada.
+No hay recuperación de contraseña ni reactivación de cuentas implementadas;
+restablecer una contraseña no debería reactivar implícitamente una cuenta
+desactivada.
