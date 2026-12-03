@@ -5,11 +5,11 @@ from httpx import AsyncClient
 
 from noti_api.application.users.errors import (
     EmailAlreadyExistsError,
-    PhoneNumberAlreadyExistsError,
     UsernameAlreadyExistsError,
 )
 from noti_api.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
 from tests.factories.users import make_new_user_data, make_registration_payload
+from tests.fixtures.users import RegisterAndLogin
 
 
 @pytest.mark.asyncio
@@ -29,13 +29,6 @@ from tests.factories.users import make_new_user_data, make_registration_payload
             "STRASSE@example.com",
             "Email already registered",
             id="email-unicode",
-        ),
-        pytest.param(
-            "phone_number",
-            "+593999000111",
-            "+593999000111",
-            "Phone number already registered",
-            id="phone",
         ),
     ],
 )
@@ -65,6 +58,62 @@ async def test_registration_rejects_duplicate(
 
 
 @pytest.mark.asyncio
+async def test_registration_allows_duplicate_phone_number(
+    api_client: AsyncClient,
+) -> None:
+    shared_phone = "+593999000111"
+    first = make_registration_payload(
+        username="cuenta_uno",
+        email="uno@example.com",
+        phone_number=shared_phone,
+    )
+    second = make_registration_payload(
+        username="cuenta_dos",
+        email="dos@example.com",
+        phone_number=shared_phone,
+    )
+
+    first_response = await api_client.post("/v1/auth/register", json=first)
+    second_response = await api_client.post("/v1/auth/register", json=second)
+
+    assert first_response.status_code == 201
+    assert second_response.status_code == 201
+    assert first_response.json()["phone_number"] == shared_phone
+    assert second_response.json()["phone_number"] == shared_phone
+
+
+@pytest.mark.asyncio
+async def test_update_user_allows_duplicate_phone_number(
+    api_client: AsyncClient,
+    register_and_login: RegisterAndLogin,
+) -> None:
+    shared_phone = "+593999000111"
+    await register_and_login(
+        make_registration_payload(
+            username="cuenta_uno",
+            email="uno@example.com",
+            phone_number=shared_phone,
+        )
+    )
+    second_user = await register_and_login(
+        make_registration_payload(
+            username="cuenta_dos",
+            email="dos@example.com",
+            phone_number="+593999000222",
+        )
+    )
+
+    response = await api_client.patch(
+        f"/v1/users/{second_user.id}",
+        headers=second_user.headers,
+        json={"phone_number": shared_phone},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["phone_number"] == shared_phone
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("original_overrides", "duplicate_overrides", "expected_error"),
     [
@@ -87,16 +136,6 @@ async def test_registration_rejects_duplicate(
             },
             EmailAlreadyExistsError,
             id="email-unique-constraint",
-        ),
-        pytest.param(
-            {"phone_number": "+593999000111"},
-            {
-                "username": "otro_usuario",
-                "email": "otra@example.com",
-                "phone_number": "+593999000111",
-            },
-            PhoneNumberAlreadyExistsError,
-            id="phone-unique-constraint",
         ),
     ],
 )

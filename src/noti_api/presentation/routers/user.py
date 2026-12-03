@@ -3,10 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from noti_api.application.users.errors import (
-    PhoneNumberAlreadyExistsError,
-    UsernameAlreadyExistsError,
-)
+from noti_api.application.users.errors import UsernameAlreadyExistsError
 from noti_api.application.users.inputs import UpdateUserInput
 from noti_api.application.users.service import UserService
 from noti_api.presentation.dependencies.auth import CurrentUser
@@ -68,11 +65,6 @@ async def update_user(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Username already exists",
-        ) from exc
-    except PhoneNumberAlreadyExistsError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Phone number already registered",
         ) from exc
 
     if user is None:

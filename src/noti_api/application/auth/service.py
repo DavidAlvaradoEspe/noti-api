@@ -14,7 +14,6 @@ from noti_api.application.security.token_verifier import TokenVerifier
 from noti_api.application.unit_of_work import UnitOfWork
 from noti_api.application.users.errors import (
     EmailAlreadyExistsError,
-    PhoneNumberAlreadyExistsError,
     UsernameAlreadyExistsError,
     UserNotFoundError,
 )
@@ -52,9 +51,6 @@ class AuthService:
 
             if await work.users.email_exists(email):
                 raise EmailAlreadyExistsError()
-
-            if await work.users.phone_number_exists(data.phone_number):
-                raise PhoneNumberAlreadyExistsError()
 
             hashed_password = self.password_hasher.hash(data.password)
 

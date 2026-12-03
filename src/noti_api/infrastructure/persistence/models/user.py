@@ -29,7 +29,7 @@ class User(Base):
         unique=True,
     )
     _password_hash: Mapped[str] = mapped_column("password_hash", String(255))
-    phone_number: Mapped[str] = mapped_column(String(255), unique=True)
+    phone_number: Mapped[str] = mapped_column(String(255))
     is_active: Mapped[bool] = mapped_column(Boolean)
     notifications: Mapped[list[Notification]] = relationship(
         back_populates="created_by", cascade="all, delete-orphan"

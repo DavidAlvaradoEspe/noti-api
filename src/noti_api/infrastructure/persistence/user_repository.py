@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from noti_api.application.users.errors import (
     EmailAlreadyExistsError,
-    PhoneNumberAlreadyExistsError,
     UsernameAlreadyExistsError,
 )
 from noti_api.application.users.inputs import NewUserData, UpdateUserInput
@@ -24,7 +23,6 @@ _PG_UNIQUE_VIOLATION_SQLSTATE = "23505"
 _UNIQUE_CONSTRAINT_ERRORS: dict[str, type[Exception]] = {
     "users_username_key_uniq": UsernameAlreadyExistsError,
     "users_email_key_uniq": EmailAlreadyExistsError,
-    "users_phone_number_uniq": PhoneNumberAlreadyExistsError,
 }
 
 
@@ -155,18 +153,6 @@ class SqlAlchemyUserRepository:
         query = select(User.id).where(
             User.email_key == normalize_user_identifier(email),
         )
-        result = await self.db.execute(query)
-        return result.first() is not None
-
-    async def phone_number_exists(
-        self,
-        phone_number: str,
-        *,
-        exclude_user_id: UUID | None = None,
-    ) -> bool:
-        query = select(User.id).where(User.phone_number == phone_number)
-        if exclude_user_id is not None:
-            query = query.where(User.id != exclude_user_id)
         result = await self.db.execute(query)
         return result.first() is not None
 

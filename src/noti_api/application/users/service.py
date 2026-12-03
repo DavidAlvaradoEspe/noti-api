@@ -2,10 +2,7 @@ from collections.abc import Callable
 from uuid import UUID
 
 from noti_api.application.unit_of_work import UnitOfWork
-from noti_api.application.users.errors import (
-    PhoneNumberAlreadyExistsError,
-    UsernameAlreadyExistsError,
-)
+from noti_api.application.users.errors import UsernameAlreadyExistsError
 from noti_api.application.users.inputs import UpdateUserInput
 from noti_api.application.users.results import PrivateUserResult, PublicUserResult
 
@@ -33,15 +30,6 @@ class UserService:
                 exclude_user_id=user_id,
             ):
                 raise UsernameAlreadyExistsError()
-
-            if (
-                user_update.phone_number is not None
-                and await work.users.phone_number_exists(
-                    user_update.phone_number,
-                    exclude_user_id=user_id,
-                )
-            ):
-                raise PhoneNumberAlreadyExistsError()
 
             user = await work.users.update_user(
                 user_id=user_id, user_update=user_update

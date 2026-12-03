@@ -13,7 +13,6 @@ from noti_api.application.auth.service import AuthService
 from noti_api.application.security.password_breach_service import PasswordBreachService
 from noti_api.application.users.errors import (
     EmailAlreadyExistsError,
-    PhoneNumberAlreadyExistsError,
     UsernameAlreadyExistsError,
 )
 from noti_api.presentation.dependencies.services import (
@@ -71,11 +70,6 @@ async def create_user(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email already registered",
-        ) from exc
-    except PhoneNumberAlreadyExistsError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Phone number already registered",
         ) from exc
 
 
