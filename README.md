@@ -163,13 +163,14 @@ uv run --locked pre-commit install
 ```text
 src/noti_api/
 ├── application/
+│   ├── auth/           # Registro, login, sesión y política de contraseñas
 │   ├── notifications/  # Casos de uso, contratos y DTOs
-│   ├── users/
-│   ├── security/       # Contratos de hashing y tokens
+│   ├── users/          # Gestión de perfil y repositorios de usuario
+│   ├── security/       # Contratos de hashing, tokens y verificación HIBP
 │   └── unit_of_work.py
 ├── infrastructure/
 │   ├── persistence/    # Modelos, repositorios, sesiones y transacciones
-│   ├── security/       # Implementaciones con pwdlib y JWT
+│   ├── security/       # Implementaciones con pwdlib, JWT y HIBP (k-anonymity)
 │   └── channels/       # Proveedores simulados
 ├── presentation/
 │   ├── routers/
@@ -184,6 +185,9 @@ escriben con `flush`, y la unidad de trabajo confirma o revierte y cierra la ses
 
 ## Comportamiento relevante
 
+- El registro aplica una política local de contraseñas (longitud 8–128, sin
+  contraseñas comunes ni fragmentos de username/email) y consulta Have I Been
+  Pwned vía k-anonymity (`Add-Padding: true`, fail-open ante indisponibilidad).
 - Username y email se comparan mediante claves NFC + `casefold()`, con índices
   únicos en la base. Se conserva el username original; el registro normaliza
   el email a minúsculas como en el comportamiento original.
