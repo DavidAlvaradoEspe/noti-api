@@ -33,8 +33,10 @@ migrations = ["alembic>=1.20.1"]
 dev = [
     { include-group = "migrations" },
     "httpx>=0.28.1",
+    "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.6",
 ]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -42,3 +44,33 @@ pythonpath = ["."]
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 asyncio_default_test_loop_scope = "function"
+
+[tool.ruff]
+line-length = 88
+target-version = "py314"
+
+[tool.ruff.lint]
+select = [
+    "E4",  # pycodestyle imports
+    "E7",  # pycodestyle statements
+    "E9",  # pycodestyle runtime/syntax
+    "F",   # Pyflakes
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "SIM", # flake8-simplify
+    "I",   # isort
+]
+ignore = [
+    "UP042", # Keep (str, Enum) to preserve existing runtime/SQLAlchemy behavior
+    "UP046", # Keep Generic[T] for Pydantic/FastAPI compatibility
+    "UP047", # Keep TypeVar generic functions consistent with Generic[T]
+]
+
+[tool.ruff.lint.per-file-ignores]
+"migrations/env.py" = ["F401"]
+"src/noti_api/main.py" = ["F401"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
