@@ -15,7 +15,7 @@ AsyncSessionLocal = async_sessionmaker(
 def configure_database(database_url: str) -> AsyncEngine:
     engine = create_async_engine(
         database_url,
-        connect_args={"check_same_thread": False},
+        pool_pre_ping=True,
     )
     AsyncSessionLocal.configure(bind=engine)
     return engine

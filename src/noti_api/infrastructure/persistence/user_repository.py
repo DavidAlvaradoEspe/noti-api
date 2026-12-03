@@ -1,4 +1,3 @@
-import sqlite3
 from uuid import UUID
 
 from sqlalchemy import select
@@ -21,6 +20,14 @@ from noti_api.application.users.results import (
 )
 from noti_api.infrastructure.persistence.models.user import User
 
+_PG_UNIQUE_VIOLATION_SQLSTATE = "23505"
+_UNIQUE_CONSTRAINT_ERRORS: dict[str, type[Exception]] = {
+    "uq_user_username_key": UsernameAlreadyExistsError,
+    "uq_user_email_key": EmailAlreadyExistsError,
+    "user_phone_number_key": PhoneNumberAlreadyExistsError,
+    "uq_user_phone_number": PhoneNumberAlreadyExistsError,
+}
+
 
 class SqlAlchemyUserRepository:
     def __init__(self, db: AsyncSession):
@@ -31,20 +38,21 @@ class SqlAlchemyUserRepository:
             await self.db.flush()
         except IntegrityError as exc:
             original = exc.orig
-            if (
-                getattr(original, "sqlite_errorcode", None)
-                != sqlite3.SQLITE_CONSTRAINT_UNIQUE
-            ):
+            cause = getattr(original, "__cause__", None)
+            sqlstate = getattr(original, "sqlstate", None) or getattr(
+                cause, "sqlstate", None
+            )
+            if sqlstate != _PG_UNIQUE_VIOLATION_SQLSTATE:
                 raise
 
-            errors = {
-                "UNIQUE constraint failed: user.username": UsernameAlreadyExistsError,
-                "UNIQUE constraint failed: user.username_key": UsernameAlreadyExistsError,
-                "UNIQUE constraint failed: user.email": EmailAlreadyExistsError,
-                "UNIQUE constraint failed: user.email_key": EmailAlreadyExistsError,
-                "UNIQUE constraint failed: user.phone_number": PhoneNumberAlreadyExistsError,
-            }
-            error_type = errors.get(str(original))
+            constraint_name = getattr(cause, "constraint_name", None) or getattr(
+                original, "constraint_name", None
+            )
+            error_type = (
+                _UNIQUE_CONSTRAINT_ERRORS.get(constraint_name)
+                if isinstance(constraint_name, str)
+                else None
+            )
             if error_type is None:
                 raise
             raise error_type() from exc
