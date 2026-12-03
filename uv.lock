@@ -850,6 +850,9 @@ dev = [
     { name = "pytest" },
     { name = "pytest-asyncio" },
 ]
+migrations = [
+    { name = "alembic" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -873,6 +876,7 @@ dev = [
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-asyncio", specifier = ">=1.5.0" },
 ]
+migrations = [{ name = "alembic", specifier = ">=1.20.1" }]
 
 [[package]]
 name = "numpy"
