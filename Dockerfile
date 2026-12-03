@@ -23,8 +23,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 FROM python:3.14-slim AS runtime
 
-RUN useradd --system --user-group --no-create-home noti \
-    && install -d -o noti -g noti /data
+RUN useradd --system --user-group --no-create-home noti
 
 WORKDIR /app
 

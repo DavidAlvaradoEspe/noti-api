@@ -1,14 +1,32 @@
 services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-noti}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?}"
+      POSTGRES_DB: "${POSTGRES_DB:-noti}"
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   migrate:
     build:
       context: .
     image: noti-api:local
     command: ["python", "-m", "alembic", "upgrade", "head"]
     restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
-      DATABASE_URL: sqlite+aiosqlite:////data/noti.db
-    volumes:
-      - noti-data:/data
+      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-noti}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:-noti}"
 
   api:
     build:
@@ -20,15 +38,13 @@ services:
     ports:
       - "127.0.0.1:${API_HOST_PORT:-8000}:8000"
     environment:
-      DATABASE_URL: sqlite+aiosqlite:////data/noti.db
+      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-noti}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:-noti}"
       SECRET_KEY: "${SECRET_KEY:?}"
       ALGORITHM: "${ALGORITHM:-HS256}"
       ACCESS_TOKEN_EXPIRE_MINUTES: "${ACCESS_TOKEN_EXPIRE_MINUTES:-30}"
       HIBP_ENABLED: "${HIBP_ENABLED:-true}"
       HIBP_BASE_URL: "${HIBP_BASE_URL:-https://api.pwnedpasswords.com/range}"
       HIBP_TIMEOUT_SECONDS: "${HIBP_TIMEOUT_SECONDS:-2.0}"
-    volumes:
-      - noti-data:/data
 
 volumes:
-  noti-data:
+  postgres-data:
