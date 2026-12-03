@@ -10,17 +10,6 @@ class UpdateUserInput:
 
 
 @dataclass
-class RegisterUserInput:
-    username: str
-    first_name: str
-    last_name: str
-    email: str
-    phone_number: str
-    password: str = field(repr=False)
-    is_active: bool = True
-
-
-@dataclass
 class NewUserData:
     username: str
     first_name: str

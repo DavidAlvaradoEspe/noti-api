@@ -9,7 +9,11 @@ from sqlalchemy import URL
 from config import Settings, get_settings
 from noti_api.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
 from noti_api.main import app
-from noti_api.presentation.dependencies.services import get_unit_of_work_factory
+from noti_api.presentation.dependencies.services import (
+    get_password_checker,
+    get_unit_of_work_factory,
+)
+from tests.fakes.security import FakePasswordChecker
 
 
 @pytest_asyncio.fixture
@@ -25,9 +29,13 @@ async def api_client(
         access_token_expire_minutes=30,
         database_url=str(database_url),
     )
+    password_checker = FakePasswordChecker()
     monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings)
     monkeypatch.setitem(
         app.dependency_overrides, get_unit_of_work_factory, lambda: uow_factory
+    )
+    monkeypatch.setitem(
+        app.dependency_overrides, get_password_checker, lambda: password_checker
     )
 
     async with AsyncClient(

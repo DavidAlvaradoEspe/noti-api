@@ -2,15 +2,23 @@ from collections.abc import Callable
 from functools import partial
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 
 from config import Settings, get_settings
+from noti_api.application.auth.service import AuthService
 from noti_api.application.notifications.service import NotificationService
+from noti_api.application.security.compromised_password_checker import (
+    CompromisedPasswordChecker,
+)
 from noti_api.application.unit_of_work import UnitOfWork
 from noti_api.application.users.service import UserService
 from noti_api.infrastructure.channels.factory import ChannelFactory
 from noti_api.infrastructure.persistence.database.base import AsyncSessionLocal
 from noti_api.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
+from noti_api.infrastructure.security.hibp_password_checker import (
+    HibpPasswordChecker,
+    NoOpPasswordChecker,
+)
 from noti_api.infrastructure.security.password_hasher import PwdlibPasswordHasher
 from noti_api.infrastructure.security.token_issuer import JwtTokenIssuer
 from noti_api.infrastructure.security.token_verifier import JwtTokenVerifier
@@ -18,6 +26,18 @@ from noti_api.infrastructure.security.token_verifier import JwtTokenVerifier
 
 def get_unit_of_work_factory() -> Callable[[], UnitOfWork]:
     return partial(SqlAlchemyUnitOfWork, session_factory=AsyncSessionLocal)
+
+
+def get_password_checker(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> CompromisedPasswordChecker:
+    if not settings.hibp_enabled:
+        return NoOpPasswordChecker()
+    return HibpPasswordChecker(
+        client=request.app.state.hibp_client,
+        base_url=settings.hibp_base_url,
+    )
 
 
 async def get_notification_service(
@@ -31,9 +51,18 @@ async def get_notification_service(
 
 async def get_user_service(
     uow_factory: Annotated[Callable[[], UnitOfWork], Depends(get_unit_of_work_factory)],
-    settings: Annotated[Settings, Depends(get_settings)],
 ) -> UserService:
-    return UserService(
+    return UserService(uow_factory=uow_factory)
+
+
+async def get_auth_service(
+    uow_factory: Annotated[Callable[[], UnitOfWork], Depends(get_unit_of_work_factory)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    password_checker: Annotated[
+        CompromisedPasswordChecker, Depends(get_password_checker)
+    ],
+) -> AuthService:
+    return AuthService(
         uow_factory=uow_factory,
         password_hasher=PwdlibPasswordHasher(),
         token_issuer=JwtTokenIssuer(
@@ -45,4 +74,5 @@ async def get_user_service(
             secret_key=settings.secret_key.get_secret_value(),
             algorithm=settings.algorithm,
         ),
+        password_checker=password_checker,
     )

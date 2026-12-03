@@ -3,21 +3,18 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 
-from noti_api.application.users.errors import (
-    InactiveUserError,
-    InvalidTokenError,
-    UserNotFoundError,
-)
+from noti_api.application.auth.errors import InactiveUserError, InvalidTokenError
+from noti_api.application.auth.service import AuthService
+from noti_api.application.users.errors import UserNotFoundError
 from noti_api.application.users.results import PrivateUserResult
-from noti_api.application.users.service import UserService
-from noti_api.presentation.dependencies.services import get_user_service
+from noti_api.presentation.dependencies.services import get_auth_service
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="v1/auth/token")
 
 
 async def get_current_user(
     token: Annotated[str, Depends(oauth2_scheme)],
-    service: Annotated[UserService, Depends(get_user_service)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> PrivateUserResult:
     try:
         return await service.get_user_from_token(token)

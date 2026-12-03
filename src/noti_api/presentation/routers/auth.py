@@ -3,16 +3,20 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 
-from noti_api.application.users.errors import (
-    EmailAlreadyExistsError,
+from noti_api.application.auth.errors import (
+    CompromisedPasswordError,
     InactiveUserError,
     InvalidCredentialsError,
+    WeakPasswordError,
+)
+from noti_api.application.auth.inputs import RegisterUserInput
+from noti_api.application.auth.service import AuthService
+from noti_api.application.users.errors import (
+    EmailAlreadyExistsError,
     PhoneNumberAlreadyExistsError,
     UsernameAlreadyExistsError,
 )
-from noti_api.application.users.inputs import RegisterUserInput
-from noti_api.application.users.service import UserService
-from noti_api.presentation.dependencies.services import get_user_service
+from noti_api.presentation.dependencies.services import get_auth_service
 from noti_api.presentation.schemas.auth import Token
 from noti_api.presentation.schemas.user import UserCreate, UserPrivate
 
@@ -32,7 +36,7 @@ router = APIRouter()
 )
 async def create_user(
     user: UserCreate,
-    service: Annotated[UserService, Depends(get_user_service)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
 ):
     input_data = RegisterUserInput(
         username=user.username,
@@ -46,6 +50,16 @@ async def create_user(
 
     try:
         return await service.register_user(input_data)
+    except WeakPasswordError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except CompromisedPasswordError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password has appeared in a known data breach",
+        ) from exc
     except UsernameAlreadyExistsError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -67,7 +81,7 @@ async def create_user(
 @router.post("/login", response_model=Token, include_in_schema=False)
 async def login_for_access_token(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
-    service: Annotated[UserService, Depends(get_user_service)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
 ):
     try:
         access_token = await service.login(
