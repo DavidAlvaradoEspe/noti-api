@@ -10,6 +10,7 @@ from alembic.config import Config
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL, pool, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -113,6 +114,13 @@ async def _ensure_test_database_exists(test_url: URL) -> None:
             )
             if result.scalar() is None:
                 await conn.execute(text(f'CREATE DATABASE "{test_url.database}"'))
+    except (OSError, OperationalError) as exc:
+        target = f"{test_url.host or 'localhost'}:{test_url.port or 5432}"
+        raise RuntimeError(
+            f"No se pudo conectar al servidor PostgreSQL de tests ({target}). "
+            "Levantalo con `docker compose --profile test up -d --wait db-test` "
+            "o ejecuta `uv run poe test`."
+        ) from exc
     finally:
         await engine.dispose()
 

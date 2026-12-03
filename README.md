@@ -154,9 +154,17 @@ uv run alembic check
 
 ## Pruebas
 
-Los tests unitarios no requieren base de datos (`uv run --locked pytest tests/unit -q`).
-Para ejecutar toda la suite (unitarios + integración contra el contenedor
-efímero `db-test` en RAM en `127.0.0.1:5433`):
+Atajos multiplataforma (Windows, macOS y Linux) con `poethepoet` — ejecuta
+`uv run poe` para ver todas las tareas disponibles (`dev`, `test`, `test-unit`,
+`lint`, `db-test-stop`):
+
+```sh
+uv run poe test-unit  # Solo unitarios (sin Docker ni base de datos)
+uv run poe test       # Asegura db-test en RAM (127.0.0.1:5433) y corre toda la suite
+uv run poe lint       # Verifica ruff check y ruff format
+```
+
+Si prefieres ejecutar los pasos manualmente (por ejemplo en CI o para filtrar tests):
 
 ```sh
 docker compose --profile test up -d --wait db-test
@@ -168,7 +176,7 @@ La suite cubre transacciones, autenticación, duplicados, permisos, política de
 contraseñas, cliente HIBP y entregas. Los tests de integración usan una instancia
 PostgreSQL dedicada (`TEST_DATABASE_URL`), aplican Alembic una sola vez por
 sesión y limpian las tablas con `TRUNCATE` entre cada test. Cuando termines,
-puedes detener el contenedor de pruebas con `docker compose --profile test stop db-test`.
+puedes detener el contenedor de pruebas con `uv run poe db-test-stop`.
 
 Para verificar estilo, formato y activar los hooks locales antes de cada commit:
 
