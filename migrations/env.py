@@ -53,7 +53,6 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        render_as_batch=True,
         transactional_ddl=True,
     )
 
@@ -65,7 +64,6 @@ def do_run_migrations(connection: Connection) -> None:
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
-        render_as_batch=True,
         transactional_ddl=True,
     )
 
@@ -82,7 +80,6 @@ async def run_async_migrations() -> None:
     connectable = create_async_engine(
         database_url,
         poolclass=pool.NullPool,
-        connect_args={"autocommit": False},
     )
 
     async with connectable.connect() as connection:
