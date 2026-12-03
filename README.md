@@ -155,19 +155,20 @@ uv run alembic check
 ## Pruebas
 
 Los tests unitarios no requieren base de datos (`uv run --locked pytest tests/unit -q`).
-Para ejecutar toda la suite (unitarios + integración contra PostgreSQL):
+Para ejecutar toda la suite (unitarios + integración contra el contenedor
+efímero `db-test` en RAM en `127.0.0.1:5433`):
 
 ```sh
-docker compose up -d db
+docker compose --profile test up -d --wait db-test
 uv sync --locked --dev
 uv run --locked pytest -q
 ```
 
 La suite cubre transacciones, autenticación, duplicados, permisos, política de
-contraseñas, cliente HIBP y entregas. Los tests de integración usan una base
-PostgreSQL dedicada (`TEST_DATABASE_URL`, o `<DATABASE_URL>_test` por defecto),
-aplican Alembic una sola vez por sesión y limpian las tablas con `TRUNCATE`
-entre cada test.
+contraseñas, cliente HIBP y entregas. Los tests de integración usan una instancia
+PostgreSQL dedicada (`TEST_DATABASE_URL`), aplican Alembic una sola vez por
+sesión y limpian las tablas con `TRUNCATE` entre cada test. Cuando termines,
+puedes detener el contenedor de pruebas con `docker compose --profile test stop db-test`.
 
 Para verificar estilo, formato y activar los hooks locales antes de cada commit:
 
