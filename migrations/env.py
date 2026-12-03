@@ -1,7 +1,7 @@
 import asyncio
 from logging.config import fileConfig
 
-from config import get_settings
+from config import get_database_settings
 from noti_api.infrastructure.persistence.database.base import Base
 
 import noti_api.infrastructure.persistence.models.user
@@ -17,7 +17,10 @@ from alembic import context
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
-database_url = config.get_main_option("sqlalchemy.url") or get_settings().database_url
+database_url = (
+    config.get_main_option("sqlalchemy.url")
+    or get_database_settings().database_url
+)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
