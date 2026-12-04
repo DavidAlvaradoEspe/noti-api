@@ -160,15 +160,15 @@ async def test_ses_email_channel_maps_ses_client_errors_to_delivery_error(
         )
         with pytest.raises(ChannelDeliveryError, match=error_code):
             await channel.send_notification(
-                title="Prueba",
-                content="Cuerpo secreto",
+                title="Test",
+                content="Secret body",
                 destination=recipient,
             )
         stubber.assert_no_pending_responses()
 
     assert error_code in caplog.text
     assert recipient not in caplog.text
-    assert "Cuerpo secreto" not in caplog.text
+    assert "Secret body" not in caplog.text
 
 
 @pytest.mark.asyncio
@@ -193,8 +193,8 @@ async def test_ses_email_channel_maps_botocore_errors_to_delivery_error(
 
     with pytest.raises(ChannelDeliveryError, match=type(exc_to_raise).__name__):
         await channel.send_notification(
-            title="Prueba",
-            content="Contenido",
+            title="Test",
+            content="Body content",
             destination="user@example.com",
         )
 

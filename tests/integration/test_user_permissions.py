@@ -21,8 +21,8 @@ async def test_user_cannot_manage_another_account(
 ) -> None:
     requester = await register_and_login(make_registration_payload())
     owner_registration = make_registration_payload(
-        username="otra_cuenta",
-        email="otra@example.com",
+        username="other_account",
+        email="other@example.com",
         phone_number="+593999000222",
     )
     owner = await register_and_login(owner_registration)

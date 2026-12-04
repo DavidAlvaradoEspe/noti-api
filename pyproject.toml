@@ -81,23 +81,23 @@ indent-style = "space"
 line-ending = "auto"
 
 [tool.poe.tasks.db-up]
-help = "Levanta PostgreSQL de desarrollo en Docker"
+help = "Start development PostgreSQL container in Docker"
 cmd = "docker compose up -d --wait db"
 
 [tool.poe.tasks.db-test-up]
-help = "Levanta PostgreSQL efimero de tests (tmpfs) en Docker"
+help = "Start ephemeral in-memory test PostgreSQL (tmpfs) in Docker"
 cmd = "docker compose --profile test up -d --wait db-test"
 
 [tool.poe.tasks.db-test-stop]
-help = "Detiene el contenedor PostgreSQL de tests"
+help = "Stop the test PostgreSQL container"
 cmd = "docker compose --profile test stop db-test"
 
 [tool.poe.tasks.migrate]
-help = "Aplica las migraciones de Alembic pendientes"
+help = "Apply pending Alembic database migrations"
 cmd = "alembic upgrade head"
 
 [tool.poe.tasks.dev]
-help = "Levanta PostgreSQL, aplica migraciones e inicia FastAPI en modo desarrollo"
+help = "Start PostgreSQL, apply migrations, and run FastAPI in dev mode"
 sequence = [
     "db-up",
     "migrate",
@@ -105,18 +105,18 @@ sequence = [
 ]
 
 [tool.poe.tasks.test]
-help = "Asegura db-test en ejecucion y corre toda la suite de pruebas"
+help = "Ensure db-test is running and execute the full test suite"
 sequence = [
     "db-test-up",
     { cmd = "pytest -q" },
 ]
 
 [tool.poe.tasks.test-unit]
-help = "Ejecuta solo las pruebas unitarias (sin Docker ni base de datos)"
+help = "Run unit tests only (no Docker or database required)"
 cmd = "pytest tests/unit -q"
 
 [tool.poe.tasks.lint]
-help = "Verifica linting y formato con Ruff"
+help = "Check linting and code formatting with Ruff"
 sequence = [
     { cmd = "ruff check ." },
     { cmd = "ruff format --check ." },

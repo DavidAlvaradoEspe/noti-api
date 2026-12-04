@@ -44,7 +44,7 @@ async def test_login_rejects_wrong_password(api_client: AsyncClient) -> None:
         "/v1/auth/token",
         data={
             "username": registration["email"],
-            "password": "contrasena-incorrecta",
+            "password": "wrong-password",
         },
     )
 
@@ -89,7 +89,7 @@ async def test_registration_rejects_weak_password(
 ) -> None:
     registration = {
         **make_registration_payload(),
-        "password": "my-usuario_test-pass",
+        "password": "my-test_user-pass",
     }
 
     response = await api_client.post("/v1/auth/register", json=registration)

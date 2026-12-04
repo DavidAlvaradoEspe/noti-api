@@ -41,10 +41,10 @@ def upgrade() -> None:
         email_key = _identifier_key(user["email"])
 
         if username_key in username_keys:
-            raise ValueError("Existen usernames equivalentes con normalización Unicode")
+            raise ValueError("Duplicate usernames exist under Unicode normalization")
 
         if email_key in email_keys:
-            raise ValueError("Existen emails equivalentes con normalización Unicode")
+            raise ValueError("Duplicate emails exist under Unicode normalization")
 
         username_keys.add(username_key)
         email_keys.add(email_key)

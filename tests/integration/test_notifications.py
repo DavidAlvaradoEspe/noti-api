@@ -47,8 +47,8 @@ async def test_other_user_cannot_update_notification(
     owner = await register_and_login(make_registration_payload())
     other_user = await register_and_login(
         make_registration_payload(
-            username="otra_cuenta",
-            email="otra@example.com",
+            username="other_account",
+            email="other@example.com",
             phone_number="+593999000222",
         )
     )
@@ -62,7 +62,7 @@ async def test_other_user_cannot_update_notification(
     updated = await api_client.patch(
         f"/v1/notifications/{notification_id}",
         headers=other_user.headers,
-        json={"title": "Cambio sin permiso"},
+        json={"title": "Unauthorized change"},
     )
 
     assert updated.status_code == 404
@@ -238,8 +238,8 @@ async def test_email_daily_global_quota_applies_across_multiple_users(
     user_a = await register_and_login(make_registration_payload())
     user_b = await register_and_login(
         make_registration_payload(
-            username="usuario_b",
-            email="usuario_b@example.com",
+            username="user_b",
+            email="user_b@example.com",
             phone_number="+593999000333",
         )
     )

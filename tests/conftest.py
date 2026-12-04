@@ -63,27 +63,27 @@ def _resolve_test_database_url() -> URL:
     elif app_url is not None:
         if not app_url.drivername.startswith("postgresql") or not app_url.database:
             raise RuntimeError(
-                "Define TEST_DATABASE_URL o un DATABASE_URL de PostgreSQL para "
-                "ejecutar tests de integracion."
+                "Set TEST_DATABASE_URL or a PostgreSQL DATABASE_URL to run "
+                "integration tests."
             )
         url = app_url.set(database=f"{app_url.database}_test")
     else:
         raise RuntimeError(
-            "Define TEST_DATABASE_URL o DATABASE_URL (PostgreSQL) en .env o "
-            "variables de entorno para ejecutar tests de integracion."
+            "Set TEST_DATABASE_URL or DATABASE_URL (PostgreSQL) in .env or "
+            "environment variables to run integration tests."
         )
 
     if not url.drivername.startswith("postgresql"):
         raise RuntimeError(
-            f"TEST_DATABASE_URL debe usar PostgreSQL, se recibio: {url.drivername}"
+            f"TEST_DATABASE_URL must use PostgreSQL, got: {url.drivername}"
         )
 
     db_name = url.database or ""
     if not _SAFE_DB_NAME_RE.fullmatch(db_name) or not _TEST_DB_NAME_RE.search(db_name):
         raise RuntimeError(
-            f"Por seguridad, el nombre de la base de datos de test debe ser "
-            f"alfanumerico/guion bajo e incluir el segmento 'test' "
-            f"(ej. 'noti_test'; se recibio: {db_name!r})."
+            f"For safety, the test database name must be alphanumeric/underscore "
+            f"and include the 'test' segment "
+            f"(e.g. 'noti_test'; got: {db_name!r})."
         )
 
     if (
@@ -92,8 +92,8 @@ def _resolve_test_database_url() -> URL:
         and _normalized_pg_target(url) == _normalized_pg_target(app_url)
     ):
         raise RuntimeError(
-            "Por seguridad, TEST_DATABASE_URL no puede apuntar a la misma base "
-            "de datos que DATABASE_URL."
+            "For safety, TEST_DATABASE_URL cannot point to the same database "
+            "as DATABASE_URL."
         )
 
     return url
@@ -117,9 +117,9 @@ async def _ensure_test_database_exists(test_url: URL) -> None:
     except (OSError, OperationalError) as exc:
         target = f"{test_url.host or 'localhost'}:{test_url.port or 5432}"
         raise RuntimeError(
-            f"No se pudo conectar al servidor PostgreSQL de tests ({target}). "
-            "Levantalo con `docker compose --profile test up -d --wait db-test` "
-            "o ejecuta `uv run poe test`."
+            f"Could not connect to the test PostgreSQL server ({target}). "
+            "Start it with `docker compose --profile test up -d --wait db-test` "
+            "or run `./up_test.sh` / `uv run poe test`."
         ) from exc
     finally:
         await engine.dispose()

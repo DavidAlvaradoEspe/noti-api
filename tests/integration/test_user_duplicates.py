@@ -42,8 +42,8 @@ async def test_registration_rejects_duplicate(
     original = make_registration_payload()
     original[field] = original_value
     candidate = make_registration_payload(
-        username="otra_cuenta",
-        email="otra@example.com",
+        username="other_account",
+        email="other@example.com",
         phone_number="+593999000222",
     )
     candidate[field] = duplicate_value
@@ -121,7 +121,7 @@ async def test_update_user_allows_duplicate_phone_number(
             {"username": "Straße"},
             {
                 "username": "STRASSE",
-                "email": "otra@example.com",
+                "email": "other@example.com",
                 "phone_number": "+593999000222",
             },
             UsernameAlreadyExistsError,
@@ -130,7 +130,7 @@ async def test_update_user_allows_duplicate_phone_number(
         pytest.param(
             {"email": "straße@example.com"},
             {
-                "username": "otro_usuario",
+                "username": "other_user",
                 "email": "STRASSE@example.com",
                 "phone_number": "+593999000222",
             },

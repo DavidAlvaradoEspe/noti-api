@@ -3,7 +3,7 @@ from noti_api.application.users.inputs import NewUserData
 
 def make_new_user_data(
     *,
-    username: str = "usuario_test",
+    username: str = "test_user",
     email: str = "ana@example.com",
     phone_number: str = "+593999000111",
 ) -> NewUserData:
@@ -13,13 +13,13 @@ def make_new_user_data(
         last_name="Perez",
         email=email,
         phone_number=phone_number,
-        password_hash="hash-de-prueba",
+        password_hash="test-password-hash",
     )
 
 
 def make_registration_payload(
     *,
-    username: str = "usuario_test",
+    username: str = "test_user",
     email: str = "ana@example.com",
     phone_number: str = "+593999000111",
 ) -> dict[str, str]:
@@ -29,5 +29,5 @@ def make_registration_payload(
         "last_name": "Perez",
         "email": email,
         "phone_number": phone_number,
-        "password": "contrasena-de-prueba",
+        "password": "test-strong-password",
     }

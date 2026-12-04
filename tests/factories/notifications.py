@@ -2,10 +2,10 @@ def make_notification_payload(
     *, destinations: list[str] | None = None
 ) -> dict[str, str | list[str]]:
     return {
-        "title": "Aviso de prueba",
-        "content": "Este es un mensaje de prueba.",
+        "title": "Test alert",
+        "content": "This is a test message.",
         "channel": "EMAIL",
         "destinations": (
-            ["destino@example.com"] if destinations is None else list(destinations)
+            ["recipient@example.com"] if destinations is None else list(destinations)
         ),
     }
