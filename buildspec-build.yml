@@ -34,7 +34,7 @@ phases:
         ECR_REGISTRY="${ECR_REPOSITORY_URI%%/*}"
 
         if [[ "${CODEBUILD_RESOLVED_SOURCE_VERSION:-}" =~ ^[0-9a-f]{40}$ ]]; then
-          IMAGE_TAG="${CODEBUILD_RESOLVED_SOURCE_VERSION:0:12}"
+          IMAGE_TAG="${CODEBUILD_RESOLVED_SOURCE_VERSION:0:12}-${CODEBUILD_BUILD_NUMBER:-local}"
         else
           IMAGE_TAG="build-${CODEBUILD_BUILD_NUMBER:-local}"
         fi
