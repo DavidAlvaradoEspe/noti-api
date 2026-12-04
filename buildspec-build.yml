@@ -1,0 +1,69 @@
+version: 0.2
+
+env:
+  shell: bash
+  exported-variables:
+    - IMAGE_URI
+
+phases:
+  install:
+    on-failure: ABORT
+    commands:
+      - set -euo pipefail
+      - curl -LsSf https://astral.sh/uv/0.13.9/install.sh | sh
+      - export PATH="$HOME/.local/bin:$PATH"
+      - uv --version
+
+  pre_build:
+    on-failure: ABORT
+    commands:
+      - set -euo pipefail
+      - export PATH="$HOME/.local/bin:$PATH"
+      - uv sync --locked --group dev
+      - uv run --locked poe lint
+      - uv run --locked pytest tests/unit -q
+
+  build:
+    on-failure: ABORT
+    commands:
+      - |
+        set -euo pipefail
+        : "${ECR_REPOSITORY_URI:?ECR_REPOSITORY_URI environment variable is required}"
+
+        REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
+        ECR_REGISTRY="${ECR_REPOSITORY_URI%%/*}"
+
+        if [[ "${CODEBUILD_RESOLVED_SOURCE_VERSION:-}" =~ ^[0-9a-f]{40}$ ]]; then
+          IMAGE_TAG="${CODEBUILD_RESOLVED_SOURCE_VERSION:0:12}"
+        else
+          IMAGE_TAG="build-${CODEBUILD_BUILD_NUMBER:-local}"
+        fi
+
+        export IMAGE_URI="${ECR_REPOSITORY_URI}:${IMAGE_TAG}"
+
+        echo "==> Logging in to Amazon ECR (${ECR_REGISTRY} in ${REGION})..."
+        aws ecr get-login-password --region "$REGION" \
+          | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+
+        echo "==> Building Docker image ${IMAGE_URI}..."
+        DOCKER_BUILDKIT=1 docker build -t "$IMAGE_URI" .
+
+        echo "==> Pushing ${IMAGE_URI} to Amazon ECR..."
+        docker push "$IMAGE_URI"
+
+  post_build:
+    on-failure: ABORT
+    commands:
+      - |
+        set -euo pipefail
+        if [[ "${CODEBUILD_BUILD_SUCCEEDING:-0}" != "1" ]]; then
+          echo "ERROR: Build phase did not succeed." >&2
+          exit 1
+        fi
+        printf '%s\n' "$IMAGE_URI" > image_uri.txt
+        echo "==> Recorded artifact image_uri.txt -> ${IMAGE_URI}"
+
+artifacts:
+  files:
+    - image_uri.txt
+    - scripts/deploy-ec2.sh
