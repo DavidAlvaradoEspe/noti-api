@@ -65,5 +65,6 @@ phases:
 
 artifacts:
   files:
+    - buildspec-deploy.yml
     - image_uri.txt
     - scripts/deploy-ec2.sh
