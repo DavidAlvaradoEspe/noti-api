@@ -21,6 +21,20 @@ COPY src/ src/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-editable --no-dev --group migrations
 
+FROM builder AS test
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-editable --group dev
+
+COPY config.py alembic.ini ./
+COPY migrations/ migrations/
+
+ENV PATH="/app/.venv/bin:${PATH}" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+CMD ["pytest", "-q"]
+
 FROM python:3.14-slim AS runtime
 
 RUN useradd --system --user-group --no-create-home noti

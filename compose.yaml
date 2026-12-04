@@ -43,6 +43,20 @@ services:
       timeout: 5s
       retries: 10
 
+  test:
+    build:
+      context: .
+      target: test
+    profiles: ["test"]
+    restart: "no"
+    depends_on:
+      db-test:
+        condition: service_healthy
+    volumes:
+      - ./tests:/app/tests:ro
+    environment:
+      TEST_DATABASE_URL: "postgresql+asyncpg://${POSTGRES_TEST_USER:-noti_test}:${POSTGRES_TEST_PASSWORD:-noti_test}@db-test:5432/${POSTGRES_TEST_DB:-noti_test}"
+
   migrate:
     build:
       context: .
