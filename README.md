@@ -1,238 +1,153 @@
 # Noti API
 
-API de notificaciones con FastAPI, SQLAlchemy asíncrono (`asyncpg`) y PostgreSQL.
-Los proveedores de email, SMS y push son simulados.
+[![CI](https://github.com/DavidAlvaradoEspe/noti-api/actions/workflows/ci.yml/badge.svg)](https://github.com/DavidAlvaradoEspe/noti-api/actions/workflows/ci.yml)
 
-## Inicio rápido con Docker Compose
+An asynchronous backend REST API for multi-channel notification management built with **FastAPI**, **SQLAlchemy 2 (async + `asyncpg`)**, and **PostgreSQL**, following **Clean Architecture**. Email delivery integrates with **Amazon SES v2**, while SMS and Push channels are simulated for local and demo workflows.
 
-`compose.yaml` orquesta el entorno local en tres pasos: primero levanta el
-servicio `db` (PostgreSQL 17 con volumen persistente `postgres-data`), luego el
-servicio one-shot `migrate` aplica las migraciones de Alembic y, solo si termina
-con éxito, arranca `api` con el mismo comando de producción (Uvicorn).
+## Deployed App (AWS Production)
 
-1. Crea tu archivo `.env` a partir de `.env.example` y define `SECRET_KEY`,
-   `POSTGRES_PASSWORD` y `DATABASE_URL`:
+- **Interactive API Docs (Swagger UI):** https://api.mysitepage.me/docs
+- **Readiness Health Check:** https://api.mysitepage.me/health/ready
 
-   ```powershell
-   Copy-Item .env.example .env
-   ```
+### Quick Try on Swagger UI
 
-   Puedes generar una clave aleatoria con:
+1. Create a test account using `POST /v1/auth/register`.
+2. Click **Authorize** in the top-right corner of `/docs` and sign in with your email and password (Swagger automatically exchanges them for a JWT via `POST /v1/auth/token`).
+3. Try `GET /v1/users/me` and `POST /v1/notifications`.
 
-   ```powershell
-   python -c "import secrets; print(secrets.token_hex(32))"
-   ```
+> **Note on Amazon SES (Testing / Sandbox Mode):** Amazon SES is intentionally kept in **Sandbox mode** on this public demo to prevent spam and unauthorized email usage. Notifications to unverified email addresses still execute the full API flow, quota enforcement, and delivery audit trail (recorded as `FAILED`). If you would like to receive a real email in your inbox, feel free to contact me on LinkedIn (linked on my [GitHub profile](https://github.com/DavidAlvaradoEspe)) so I can verify your address in AWS SES.
 
-2. Construye e inicia los servicios desde la raíz del repositorio:
+## Architecture & CI/CD
 
-   ```sh
-   docker compose up --build
-   ```
+```mermaid
+flowchart LR
+    Client["Client / Swagger UI"] -->|HTTPS| CF["Cloudflare (Full Strict TLS)"]
+    CF -->|"Origin Cert (443)"| Nginx["Nginx on EC2 (Rate Limit + Proxy)"]
+    Nginx -->|"127.0.0.1:8000"| API["Noti API Container"]
+    API -->|"TCP 5432 (SG-to-SG)"| RDS["Private AWS RDS (PostgreSQL 18)"]
+    API -->|"IAM Instance Profile"| SES["Amazon SES v2 (Sandbox)"]
 
-Abre [la documentación interactiva](http://localhost:8000/docs).
-
-Si el puerto 8000 está ocupado, puedes elegir otro desde PowerShell:
-
-```powershell
-$env:API_HOST_PORT = "9000"
-docker compose up --build
+    GH["GitHub (main)"] -->|CodeConnections Webhook| CP["AWS CodePipeline V2"]
+    CP --> CB["CodeBuild: Lint, Unit Tests, Docker Build"]
+    CB -->|"Immutable Tag"| ECR["Amazon ECR (Last 3 Images)"]
+    CP --> CD["CodeBuild Deploy"]
+    CD -->|"SSM Run Command (No SSH)"| API
 ```
 
-En ese caso, abre [la documentación en el puerto 9000](http://localhost:9000/docs).
-Ejecuta `docker compose down` para detener los servicios y conservar los datos de
-PostgreSQL en el volumen `postgres-data`.
+## Features
 
-## Imagen de despliegue
+- **Authentication & Password Security:** OAuth2 JWT Bearer tokens (`PyJWT`), Argon2id password hashing (`pwdlib`), local password strength policy on registration, and a dedicated non-blocking breach-check endpoint (`POST /v1/auth/password-check`) using Have I Been Pwned k-anonymity (`fail-open`, `Cache-Control: no-store`) intended for frontend signup UX.
+- **User Management:** User registration, authenticated profile (`GET /v1/users/me`), public profile lookup (`GET /v1/users/{user_id}`), owner-only updates (`PATCH`), and soft deactivation (`DELETE`) that immediately invalidates existing tokens. Enforces Unicode-normalized (`NFC` + `casefold()`) uniqueness for usernames and emails.
+- **Multi-Channel Notifications:** Create, list (paginated), update, and soft-delete (`deleted_at`) notifications across `EMAIL` (real Amazon SES v2), `SMS` (simulated), and `PUSH` (simulated), with per-recipient delivery status tracking (`PENDING` -> `SENT` / `FAILED`).
+- **Concurrency-Safe Daily Quotas:** PostgreSQL-backed daily email quotas (**10 emails/user/day** and **100 emails/day globally** in UTC), returning `429 Too Many Requests` with a `Retry-After` header when exceeded.
+- **Operational Endpoints:** Liveness (`GET /health`) and database readiness (`GET /health/ready`) probes.
 
-El `Dockerfile` multi-stage (`builder` → `runtime`) construye únicamente la
-imagen desplegable de la API (sin `uv`, sin pruebas ni scripts de demo),
-ejecutando como usuario no-root `noti` y arrancando directamente con Uvicorn.
+## Pre-Requisites
 
-Alembic solo requiere `DATABASE_URL` para migrar; la API requiere `SECRET_KEY`
-y `DATABASE_URL` apuntando a tu instancia de PostgreSQL (por ejemplo, AWS RDS).
+- Docker installed (without `sudo`)
+- Docker Compose v2 installed (without `sudo`)
+- Free local ports: `8000` (API), `5432` (dev PostgreSQL), and `5433` (test PostgreSQL)
+- *(Optional, only if running outside Docker: Python 3.14+ and `uv`)*
 
-Con esas variables en un archivo privado `.env.production` (o inyectadas por tu
-gestor de secretos), construye la imagen, ejecuta las migraciones como proceso
-previo de despliegue y arranca la API:
+## How to Run the App
+
+`up_dev.sh` automatically generates `.env` from [`.env.example`](.env.example) with random hex values for `SECRET_KEY` and `POSTGRES_PASSWORD` (only if `.env` does not already exist), starts PostgreSQL 17, applies Alembic migrations, and launches the API:
 
 ```sh
-docker build -t noti-api .
-docker run --rm --env-file .env.production noti-api python -m alembic upgrade head
-docker run --rm --env-file .env.production -p 127.0.0.1:8000:8000 noti-api
+chmod +x ./up_dev.sh
+./up_dev.sh
 ```
 
-Si inyectas las variables desde un gestor de secretos o desde el entorno del
-host en lugar de un archivo, reemplaza `--env-file .env.production` por
-`-e DATABASE_URL` (para migrar) y `-e DATABASE_URL -e SECRET_KEY` (para la API).
+Run `docker compose down` to stop the containers while preserving your local PostgreSQL data in the `postgres-data` volume.
 
-Ejecuta las migraciones una vez por despliegue antes de arrancar o actualizar
-las réplicas de la API. Si la publicas, usa HTTPS y proporciona `SECRET_KEY` y
-`DATABASE_URL` mediante el gestor de secretos de tu plataforma.
+> **Windows PowerShell users:** Run `./up_dev.sh` from **Git Bash** or **WSL**, or copy `.env.example` to `.env`, set `SECRET_KEY` and `POSTGRES_PASSWORD`, and run `docker compose up --build`.
+>
+> **Local Email Note:** All endpoints work locally without an AWS account. Sending real emails through Amazon SES requires valid AWS credentials and a verified sender identity.
 
-## Instalación y arranque local
+## How to Run the Tests
 
-Requiere Python 3.14 o superior, `uv` y una instancia de PostgreSQL (puedes usar
-el servicio `db` de Docker Compose). Ejecuta todos los comandos desde la raíz del
-proyecto.
-
-1. Instala las dependencias, incluidas las herramientas de desarrollo:
-
-   ```powershell
-   uv sync --dev
-   ```
-
-2. Copia `.env.example` a `.env` en la raíz y define `SECRET_KEY`,
-   `POSTGRES_PASSWORD` y `DATABASE_URL`:
-
-   ```powershell
-   Copy-Item .env.example .env
-   uv run python -c "import secrets; print(secrets.token_hex(32))"
-   ```
-
-   Alembic requiere `DATABASE_URL` y la API requiere `SECRET_KEY` y
-   `DATABASE_URL` (definidas en `.env` o en el entorno del proceso).
-   No publiques `.env` ni respaldos de la base; están excluidos de Git.
-
-3. Levanta solo PostgreSQL con Docker Compose (si no usas una instancia local):
-
-   ```powershell
-   docker compose up -d db
-   ```
-
-4. Crea o actualiza el esquema antes de iniciar la API:
-
-   ```powershell
-   uv run alembic upgrade head
-   uv run alembic current
-   ```
-
-   En una base nueva, Alembic crea las tablas recorriendo todo el historial.
-   En una base versionada, aplica únicamente las revisiones pendientes.
-   El arranque de FastAPI ya no crea ni actualiza tablas automáticamente.
-
-5. Inicia el servidor:
-
-   ```powershell
-   uv run fastapi dev src/noti_api/main.py
-   ```
-
-   Documentación interactiva: <http://127.0.0.1:8000/docs>.
-   Los endpoints utilizan el prefijo `/v1`.
-
-## Bases existentes e historial
-
-Si la base contiene tablas pero no tiene historial Alembic, no ejecutes
-`upgrade head` directamente: primero hay que verificar qué esquema tiene,
-crear un respaldo y registrar exclusivamente la revisión que realmente cumple.
-`stamp` registra una versión; no transforma el esquema ni rellena datos.
-No utilices `stamp head` para omitir cambios pendientes.
-
-El historial actual contiene:
-
-- `3b3b76b69d3e`: esquema original.
-- `671a3c92fa93`: claves Unicode, llenado de registros existentes y unicidad.
-- `c48f62a0917d`: retirada de unicidad redundante en los valores originales.
-- `5f2422d3d16e`: tabla `"user"` renombrada a `users`, constraints alineadas a la convención `_uniq`/`_pkey` y ampliación de columnas en `notification` y `notification_delivery`.
-
-Antes de una migración sobre una base con datos, detén la API, crea un respaldo
-con `pg_dump` (o snapshot de RDS) y comprueba la revisión sobre una copia.
-Las migraciones con llenado de datos se ejecutan con conexión a la base;
-no basta con generar SQL offline. No edites revisiones ya aplicadas.
-
-Para cambios futuros, prepara y revisa una nueva revisión:
-
-```powershell
-uv run alembic revision --autogenerate -m "describe el cambio"
-```
-
-La generación automática es un borrador: no decide cómo transformar datos.
-Revisa `upgrade` y `downgrade` antes de aplicarla.
-Después de aplicar puedes comprobar la alineación con los modelos:
-
-```powershell
-uv run alembic check
-```
-
-## Pruebas
-
-Atajos multiplataforma (Windows, macOS y Linux) con `poethepoet` — ejecuta
-`uv run poe` para ver todas las tareas disponibles (`dev`, `test`, `test-unit`,
-`lint`, `db-test-stop`):
+`up_test.sh` runs the full suite (67 unit + integration tests) inside Docker against an ephemeral in-memory (`tmpfs`) PostgreSQL 17 database and cleans up the test database container on exit — no local Python or `uv` installation required:
 
 ```sh
-uv run poe test-unit  # Solo unitarios (sin Docker ni base de datos)
-uv run poe test       # Asegura db-test en RAM (127.0.0.1:5433) y corre toda la suite
-uv run poe lint       # Verifica ruff check y ruff format
+chmod +x ./up_test.sh
+./up_test.sh
 ```
 
-Si prefieres ejecutar los pasos manualmente (por ejemplo en CI o para filtrar tests):
+If you develop locally with `uv`, you can also use the `poethepoet` shortcuts:
 
 ```sh
-docker compose --profile test up -d --wait db-test
-uv sync --locked --dev
-uv run --locked pytest -q
+uv run poe test-unit  # Unit tests only (no Docker or DB)
+uv run poe test       # Full suite using local uv + Docker db-test
+uv run poe lint       # Ruff check + format check
 ```
 
-La suite cubre transacciones, autenticación, duplicados, permisos, política de
-contraseñas, cliente HIBP y entregas. Los tests de integración usan una instancia
-PostgreSQL dedicada (`TEST_DATABASE_URL`), aplican Alembic una sola vez por
-sesión y limpian las tablas con `TRUNCATE` entre cada test. Cuando termines,
-puedes detener el contenedor de pruebas con `uv run poe db-test-stop`.
+## Tech Stack
 
-Para verificar estilo, formato y activar los hooks locales antes de cada commit:
+- **Backend:** Python 3.14, FastAPI 0.165, SQLAlchemy 2.1 (async) + `asyncpg`, Pydantic v2, Alembic, `pwdlib[argon2]`, PyJWT, `httpx`, `boto3` (SES v2), `uv`, Ruff, Pytest
+- **Database & Containers:** PostgreSQL 17 (local Docker) / PostgreSQL 18 (AWS RDS), Docker multi-stage builds (non-root `noti` user), Docker Compose
+- **Cloud & DevOps:** GitHub Actions, AWS EC2 (`t3.micro`), AWS RDS (private), Amazon ECR, AWS CodePipeline V2, AWS CodeBuild, AWS Systems Manager (SSM Run Command), Nginx, Cloudflare
 
-```sh
-uv run --locked ruff check .
-uv run --locked ruff format --check .
-uv run --locked pre-commit install
-```
+## Decisions Made
 
-## Organización
+### Code & Architecture Decisions
+
+- **Clean Architecture + Unit of Work:** Keeps business rules (`application/`) completely decoupled from FastAPI, SQLAlchemy, and external SDKs. Services coordinate atomic database transactions via a Unit of Work while repositories flush changes, making unit tests fast and deterministic with in-memory fakes.
+- **Explicit Database Migrations (Alembic):** Tables are never auto-created at application startup. Schema evolution is strictly versioned with Alembic migrations, executed by a dedicated `migrate` container locally and before container swap during production deployments.
+- **Pessimistic Locking & 2-Transaction Quota Reservation for Notifications:** Enforcing daily email quotas (**10/user/day** and **100/day globally**, UTC) under concurrent requests uses a PostgreSQL transaction-scoped advisory lock (`pg_advisory_xact_lock`) to prevent race conditions. Transaction 1 acquires the lock, counts deliveries (intentionally including `PENDING`, `FAILED`, and soft-deleted notifications so quotas cannot be bypassed), inserts `PENDING` delivery rows, and commits—releasing the DB lock and connection *before* calling Amazon SES. A second short transaction records final `SENT`/`FAILED` outcomes.
+- **Argon2id + Non-Blocking HIBP Breach Check (`k-anonymity`):** Passwords are hashed with Argon2id (`pwdlib`). Registration enforces deterministic local strength rules, while `POST /v1/auth/password-check` provides a non-blocking Have I Been Pwned check (sending only the first 5 SHA-1 hash characters and failing open if HIBP is unavailable) so a frontend can warn users without blocking signups on third-party outages.
+- **Unicode-Safe Identifier Uniqueness:** Usernames and emails are canonicalized with Unicode `NFC` + `casefold()` keys backed by PostgreSQL unique constraints (`SQLSTATE 23505` mapped cleanly to `400`), preventing lookalike duplicates.
+- **In-Memory (`tmpfs`) PostgreSQL for Integration Tests:** Running `db-test` in RAM on port `5433` keeps the 67-test suite fast (no disk `fsync`), completely isolated from local dev data (`5432`), and faithful to real PostgreSQL semantics (`pg_advisory_xact_lock`, Alembic migrations, unique constraints) rather than SQLite approximations.
+
+### Deployment & Infrastructure Decisions
+
+- **GitHub Actions CI + AWS CodePipeline CD (Why Not CircleCI or Coveralls?):**
+  - **Why GitHub Actions over CircleCI:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) is native to GitHub (zero third-party CI accounts or secrets), runs Ruff linting plus all 67 unit and integration tests against a real PostgreSQL 17 service container on every push and Pull Request, and provides an auditable public status badge. Production deployment stays cleanly separated inside AWS CodePipeline. Adding CircleCI alongside GitHub and AWS would add unnecessary tool sprawl.
+  - **Why no Coveralls:** Instead of chasing a standalone coverage percentage or managing external coverage tokens, test confidence is focused on real behavioral coverage (transactions, advisory locks, Unicode constraints, auth permissions, and external provider error handling).
+- **Cloudflare + Nginx Reverse Proxy + Rate Limiting:** The production domain (`api.mysitepage.me`) is routed through Cloudflare with `Full (strict)` TLS using a Cloudflare Origin Certificate installed in Nginx on EC2. Nginx proxies to the FastAPI container bound strictly to `127.0.0.1:8000` and applies per-IP rate limiting (`5 req/min`, honoring `CF-Connecting-IP`) on auth endpoints (`/v1/auth/register`, `/v1/auth/token`, `/v1/auth/login`).
+- **Amazon SES v2 in Sandbox Mode (Testing Phase):** Email delivery uses Amazon SES v2 authenticated through an EC2 IAM Instance Profile (least-privilege `ses:SendEmail` restricted to `noreply@mysitepage.me`, zero static AWS keys). SES stays in Sandbox mode during this testing/portfolio phase alongside the 10/user and 100/global daily quotas to guarantee zero spam abuse and predictable costs.
+- **Private RDS with Security Group Chaining:** PostgreSQL 18 on AWS RDS has public access disabled and only accepts port `5432` from the EC2 Security Group.
+- **Zero-SSH Automated CI/CD (CodePipeline V2 -> CodeBuild -> ECR -> SSM):** EC2 has no port `22` open and no SSH keys. Every push to `main` triggers CodePipeline via AWS CodeConnections (GitHub App), runs Ruff lint and unit tests in CodeBuild, pushes an immutable Docker image (`<commit>-<build>`) to Amazon ECR (lifecycle policy keeps the last 3 images), and deploys via AWS SSM `AWS-RunShellScript` with `flock` deploy locking, `alembic upgrade head`, `/health/ready` verification, and automatic rollback to the previous image if startup or readiness fails.
+
+## Areas to Improve
+
+- **Infrastructure as Code (IaC):** Model all AWS resources (VPC/SGs, IAM roles, RDS, EC2, ECR, CodePipeline) using AWS CDK or Terraform for reproducible environments.
+- **Asynchronous Delivery Queue:** Decouple external notification delivery from HTTP request latency using Amazon SQS + background workers with exponential backoff retries and a Dead-Letter Queue (DLQ).
+- **Real SMS & Push Providers:** Replace the simulated SMS and Push adapters with real providers (e.g., AWS SNS, Twilio, Firebase Cloud Messaging).
+- **Extended Auth Lifecycle:** Add refresh tokens, password reset flows, and explicit session revocation.
+- **Observability:** Add structured JSON logging and OpenTelemetry metrics/tracing.
+- **SES Production Access:** Request Amazon SES production access once paired with a frontend and user email verification flow.
+
+## Development Approach & AI Usage
+
+In the spirit of full transparency:
+
+- **Core Foundation (Built Without AI):** The base REST API fulfilling the core challenge requirements—including the initial Clean Architecture structure, core domain/application design, and foundational endpoints—was written manually without AI assistance.
+- **Hands-On Infrastructure & Operations:** Dockerization, AWS infrastructure setup (EC2, private RDS, SES, IAM, ECR, CodePipeline/CodeBuild/SSM), Nginx reverse proxy, and Cloudflare TLS configuration were configured hands-on.
+- **Guided AI Collaboration (Not Autopilot Generation):** After establishing the base project, AI was used strictly as an interactive technical mentor and code reviewer—asking for step-by-step guidance on more advanced production patterns (such as PostgreSQL advisory locks, HIBP k-anonymity, least-privilege IAM policies, rollback-safe SSM deploys, and code/documentation refinement)—with every technical decision cross-checked against official documentation (FastAPI, SQLAlchemy, PostgreSQL, and AWS).
+
+## Project Structure
 
 ```text
-src/noti_api/
-├── application/
-│   ├── auth/           # Registro, login, sesión y política de contraseñas
-│   ├── notifications/  # Casos de uso, contratos y DTOs
-│   ├── users/          # Gestión de perfil y repositorios de usuario
-│   ├── security/       # Contratos de hashing, tokens y verificación HIBP
-│   └── unit_of_work.py
-├── infrastructure/
-│   ├── persistence/    # Modelos, repositorios, sesiones y transacciones
-│   ├── security/       # Implementaciones con pwdlib y JWT
-│   ├── clients/        # Clientes HTTP externos (HIBP k-anonymity)
-│   └── channels/       # Proveedores simulados
-├── presentation/
-│   ├── routers/
-│   ├── schemas/
-│   └── dependencies/   # Autenticación HTTP y construcción de servicios
-└── main.py
+.
+├── .github/workflows/ci.yml # GitHub Actions CI (Ruff + 67 unit & integration tests on Postgres 17)
+├── src/noti_api/
+│   ├── application/         # Use cases, policies, ports (UoW, repositories, channels, security)
+│   ├── infrastructure/      # SQLAlchemy models/repos, AWS SES v2, HIBP client, Argon2/JWT
+│   ├── presentation/        # FastAPI routers (/v1/*, /health*), schemas, auth dependencies
+│   └── main.py              # App factory, CORS middleware, lifespan wiring
+├── migrations/              # Alembic schema migrations
+├── tests/                   # Unit tests (fakes) and integration tests (real PostgreSQL)
+├── scripts/deploy-ec2.sh    # Zero-SSH SSM deployment script with readiness check & rollback
+├── buildspec-build.yml      # AWS CodeBuild CI + immutable ECR image push
+├── buildspec-deploy.yml     # AWS CodeBuild SSM deployment trigger
+├── Dockerfile               # Multi-stage image (builder, test, non-root runtime)
+├── compose.yaml             # Local Postgres, migrations, API, and in-memory test DB
+├── up_dev.sh                # One-command local environment bootstrap & startup
+└── up_test.sh               # One-command Dockerized full test suite runner
 ```
 
-Aplicación no importa FastAPI, SQLAlchemy ni implementaciones de infraestructura.
-Los servicios controlan las transacciones mediante Unit of Work; los repositorios
-escriben con `flush`, y la unidad de trabajo confirma o revierte y cierra la sesión.
+## Routes & Environment Variables
 
-## Comportamiento relevante
-
-- El registro aplica una política local de contraseñas (longitud 8–128, sin
-  contraseñas comunes ni fragmentos de username/email) y consulta Have I Been
-  Pwned vía k-anonymity (`Add-Padding: true`, fail-open ante indisponibilidad).
-- Username y email se comparan mediante claves NFC + `casefold()`, con índices
-  únicos en la base. Se conserva el username original; el registro normaliza
-  el email a minúsculas como en el comportamiento original.
-- El teléfono es único por su valor exacto; no se normalizan formatos telefónicos.
-- Registro comprueba duplicados y traduce también los conflictos de unicidad
-  conocidos de PostgreSQL (`SQLSTATE 23505`). Otros errores de integridad no se ocultan.
-- Las cuentas inactivas no reciben tokens con credenciales correctas (`403`).
-  Credenciales incorrectas producen `401`. Cada petición protegida vuelve a
-  comprobar el estado, de modo que desactivar invalida el acceso con tokens previos.
-- PATCH y DELETE de usuarios permiten operar únicamente sobre la cuenta propia.
-  DELETE desactiva la cuenta; no elimina el registro. Los perfiles públicos por
-  identificador siguen siendo consultables incluso si el usuario está inactivo.
-- Las notificaciones se borran lógicamente mediante `deleted_at`.
-- El rollback de PostgreSQL no puede deshacer un mensaje ya enviado.
-
-No hay recuperación de contraseña ni reactivación de cuentas implementadas;
-restablecer una contraseña no debería reactivar implícitamente una cuenta
-desactivada.
+- **Local Swagger UI:** http://127.0.0.1:8000/docs
+- **Live Swagger UI:** https://api.mysitepage.me/docs
+- **Environment Variables:** See [`.env.example`](.env.example) for all required and optional configuration variables (auto-populated for local development by `./up_dev.sh`).
