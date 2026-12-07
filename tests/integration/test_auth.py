@@ -1,9 +1,11 @@
+import threading
 from collections.abc import Callable
 
 import pytest
 from httpx import AsyncClient
 
 from noti_api.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
+from noti_api.infrastructure.security.password_hasher import PwdlibPasswordHasher
 from tests.factories.users import make_registration_payload
 
 
@@ -144,3 +146,26 @@ async def test_password_check_reports_compromised_and_safe_passwords(
         json={"password": ""},
     )
     assert empty.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_unknown_email_runs_dummy_check_off_event_loop(
+    api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    loop_thread = threading.get_ident()
+    worker_threads = []
+    verify_dummy = PwdlibPasswordHasher.verify_dummy
+
+    def record_verification(hasher: PwdlibPasswordHasher, password: str) -> None:
+        worker_threads.append(threading.get_ident())
+        verify_dummy(hasher, password)
+
+    monkeypatch.setattr(PwdlibPasswordHasher, "verify_dummy", record_verification)
+    response = await api_client.post(
+        "/v1/auth/token",
+        data={"username": "absent@example.com", "password": "wrong-password"},
+    )
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Incorrect email or password"}
+    assert len(worker_threads) == 1
+    assert worker_threads[0] != loop_thread

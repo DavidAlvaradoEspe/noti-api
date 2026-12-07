@@ -87,6 +87,9 @@ class AuthService:
 
         loop = asyncio.get_running_loop()
         if credentials is None:
+            await loop.run_in_executor(
+                _password_workers, self.password_hasher.verify_dummy, password
+            )
             raise InvalidCredentialsError()
 
         valid = await loop.run_in_executor(

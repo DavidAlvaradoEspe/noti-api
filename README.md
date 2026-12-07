@@ -100,7 +100,7 @@ uv run poe lint       # Ruff check + format check
 
 ### Password worker threads
 
-The [auth service](src/noti_api/application/auth/service.py) defines one shared `_password_workers` executor per API process. Its `max_workers=4` setting allows up to four simultaneous password operations. Registration submits a hash, and login submits one verification. Each operation uses one worker.
+The [auth service](src/noti_api/application/auth/service.py) defines one shared `_password_workers` executor per API process. Its `max_workers=4` setting allows up to four simultaneous password operations. Registration submits a hash, and login submits one verification. For an unknown email, login verifies against a dummy Argon2 hash and then rejects the request. The [password hasher](src/noti_api/infrastructure/security/password_hasher.py) creates that dummy hash once per process.
 
 If all four workers are busy, the next password operation waits. The event loop can handle other requests while it waits. With two API processes, up to eight password operations can run at once. Four is an initial concurrency limit. The appropriate value depends on CPU, available memory, and measured login load.
 
