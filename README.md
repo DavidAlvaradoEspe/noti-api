@@ -98,6 +98,12 @@ uv run poe lint       # Ruff check + format check
 - **Unicode-Safe Identifier Uniqueness:** Usernames and emails are canonicalized with Unicode `NFC` + `casefold()` keys backed by PostgreSQL unique constraints (`SQLSTATE 23505` mapped cleanly to `400`), preventing lookalike duplicates.
 - **In-Memory (`tmpfs`) PostgreSQL for Integration Tests:** Running `db-test` in RAM on port `5433` keeps the 67-test suite fast (no disk `fsync`), completely isolated from local dev data (`5432`), and faithful to real PostgreSQL semantics (`pg_advisory_xact_lock`, Alembic migrations, unique constraints) rather than SQLite approximations.
 
+### Password worker threads
+
+The [auth service](src/noti_api/application/auth/service.py) defines one shared `_password_workers` executor per API process. Its `max_workers=4` setting allows up to four simultaneous password operations. Registration submits a hash, and login submits one verification. Each operation uses one worker.
+
+If all four workers are busy, the next password operation waits. The event loop can handle other requests while it waits. With two API processes, up to eight password operations can run at once. Four is an initial concurrency limit. The appropriate value depends on CPU, available memory, and measured login load.
+
 ### Deployment & Infrastructure Decisions
 
 - **GitHub Actions CI + AWS CodePipeline CD (Why Not CircleCI or Coveralls?):**

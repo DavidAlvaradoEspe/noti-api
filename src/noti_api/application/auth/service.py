@@ -1,4 +1,6 @@
+import asyncio
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from uuid import UUID
 
 from noti_api.application.auth.errors import (
@@ -19,6 +21,9 @@ from noti_api.application.users.errors import (
 )
 from noti_api.application.users.inputs import NewUserData
 from noti_api.application.users.results import PrivateUserResult
+
+# Limit concurrent memory-intensive Argon2 operations per API process.
+_password_workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="password")
 
 
 class AuthService:
@@ -45,14 +50,16 @@ class AuthService:
             email=email,
         )
 
+        hashed_password = await asyncio.get_running_loop().run_in_executor(
+            _password_workers, self.password_hasher.hash, data.password
+        )
+
         async with self.uow_factory() as work:
             if await work.users.username_exists(data.username):
                 raise UsernameAlreadyExistsError()
 
             if await work.users.email_exists(email):
                 raise EmailAlreadyExistsError()
-
-            hashed_password = self.password_hasher.hash(data.password)
 
             new_user = NewUserData(
                 username=data.username,
@@ -78,20 +85,21 @@ class AuthService:
                 email=email,
             )
 
-            if credentials is None:
-                raise InvalidCredentialsError()
+        loop = asyncio.get_running_loop()
+        if credentials is None:
+            raise InvalidCredentialsError()
 
-            valid = self.password_hasher.verify(
-                plain_password=password,
-                hashed_password=credentials.password_hash,
-            )
-            if not valid:
-                raise InvalidCredentialsError()
-
-            if not credentials.is_active:
-                raise InactiveUserError()
-
-            return credentials.id
+        valid = await loop.run_in_executor(
+            _password_workers,
+            self.password_hasher.verify,
+            password,
+            credentials.password_hash,
+        )
+        if not valid:
+            raise InvalidCredentialsError()
+        if not credentials.is_active:
+            raise InactiveUserError()
+        return credentials.id
 
     async def login(
         self,
