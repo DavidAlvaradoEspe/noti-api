@@ -91,6 +91,7 @@ async def check_password_breach(
 @router.post("/token", response_model=Token)
 @router.post("/login", response_model=Token, include_in_schema=False)
 async def login_for_access_token(
+    response: Response,
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
     service: Annotated[AuthService, Depends(get_auth_service)],
 ):
@@ -111,6 +112,8 @@ async def login_for_access_token(
             detail="Inactive user account",
         ) from exc
 
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
     return Token(
         access_token=access_token,
         token_type="bearer",

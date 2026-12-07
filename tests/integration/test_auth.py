@@ -8,21 +8,25 @@ from tests.factories.users import make_registration_payload
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("token_path", ["/v1/auth/token", "/v1/auth/login"])
 async def test_registered_user_can_log_in_and_read_own_profile(
     api_client: AsyncClient,
+    token_path: str,
 ) -> None:
     registration = make_registration_payload()
     registered = await api_client.post("/v1/auth/register", json=registration)
     assert registered.status_code == 201
 
     login = await api_client.post(
-        "/v1/auth/token",
+        token_path,
         data={
             "username": registration["email"],
             "password": registration["password"],
         },
     )
     assert login.status_code == 200
+    assert login.headers["Cache-Control"] == "no-store"
+    assert login.headers["Pragma"] == "no-cache"
     access_token = login.json()["access_token"]
 
     profile = await api_client.get(
