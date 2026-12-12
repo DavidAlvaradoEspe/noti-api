@@ -49,3 +49,9 @@ Thumbs.db
 # Local databases
 *.db
 *.sqlite3
+
+# AWS CDK
+cdk.out/
+cdk.context.json
+infra/.venv/
+
