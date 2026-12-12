@@ -191,7 +191,7 @@ class ComputeDataConstruct(Construct):
             "    ssl_certificate_key /etc/ssl/noti-api/origin.key;",
             "    ssl_protocols TLSv1.2 TLSv1.3;",
             "",
-            "    location ~ ^/v1/auth/(register|token|login)$ {",
+            "    location ~ ^/v1/auth(/(login|token|register))?/?$ {",
             "        limit_req zone=noti_auth burst=5 nodelay;",
             "        proxy_pass http://127.0.0.1:8000;",
             "        proxy_http_version 1.1;",

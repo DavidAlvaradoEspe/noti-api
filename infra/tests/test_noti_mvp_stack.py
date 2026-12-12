@@ -100,7 +100,7 @@ def test_ec2_instance_has_imdsv2_encrypted_gp3_nginx_and_env_bootstrap() -> None
     assert "listen 443 ssl default_server;" in user_data_blob
     assert "rate=5r/m;" in user_data_blob
     assert "http_cf_connecting_ip" in user_data_blob
-    assert "location ~ ^/v1/auth/(register|token|login)$" in user_data_blob
+    assert "location ~ ^/v1/auth(/(login|token|register))?/?$" in user_data_blob
     assert "proxy_pass http://127.0.0.1:8000;" in user_data_blob
     assert "/home/ec2-user/noti-api/.env" in user_data_blob
     assert "secretsmanager get-secret-value" in user_data_blob
