@@ -1,8 +1,10 @@
+import secrets
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 
+from config import Settings, get_settings
 from noti_api.application.auth.errors import (
     InactiveUserError,
     InvalidCredentialsError,
@@ -43,7 +45,20 @@ router = APIRouter()
 async def create_user(
     user: UserCreate,
     service: Annotated[AuthService, Depends(get_auth_service)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ):
+    if settings.registration_invite_code is not None:
+        expected_code = settings.registration_invite_code.get_secret_value()
+        provided_code = (user.invite_code or "").strip()
+        if not provided_code or not secrets.compare_digest(
+            provided_code.encode("utf-8"),
+            expected_code.encode("utf-8"),
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Invalid or missing invite code",
+            )
+
     input_data = RegisterUserInput(
         username=user.username,
         first_name=user.first_name,

@@ -110,12 +110,29 @@ class Settings(BaseSettings):
     ses_timeout_seconds: float = Field(default=5.0, gt=0)
     email_daily_limit_per_user: int = Field(default=10, ge=1)
     email_daily_global_limit: int = Field(default=100, ge=1)
+    registration_invite_code: SecretStr | None = None
 
     @field_validator("aws_profile", mode="before")
     @classmethod
     def _empty_str_to_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
             return None
+        return value
+
+    @field_validator("registration_invite_code", mode="before")
+    @classmethod
+    def _normalize_registration_invite_code(cls, value: object) -> object:
+        if isinstance(value, SecretStr):
+            value = value.get_secret_value()
+        if isinstance(value, str):
+            stripped = value.strip()
+            if not stripped:
+                return None
+            if len(stripped) > 128:
+                raise ValueError(
+                    "REGISTRATION_INVITE_CODE must be at most 128 characters."
+                )
+            return stripped
         return value
 
     @field_validator("ses_from_email")
